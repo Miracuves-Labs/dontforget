@@ -30,7 +30,7 @@ jobs:
 
       - name: Run ESLint on mobile app
         run: pnpm lint
-        working-directory: apps/mobile-backup
+        working-directory: apps/mobile
 
       - name: Check for lint errors
         if: failure()
