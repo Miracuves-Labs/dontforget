@@ -1,0 +1,15 @@
+# CODEOWNERS - Define code ownership for the Don't Forget monorepo
+# Global ownership
+* @dontforget/core-team
+
+# Mobile app
+/apps/mobile/ @dontforget/mobile-team
+
+# Server API
+/apps/server/ @dontforget/backend-team
+
+# Shared packages
+/packages/ @dontforget/core-team
+
+# CI/CD
+/.github/ @dontforget/devops-team

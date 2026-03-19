@@ -1,0 +1,9 @@
+appId: com.dontforget.mobile
+name: Critical User Journey Suite
+tags:
+  - critical
+  - regression
+---
+- runFlow: flows/critical-auth-and-first-task.yaml
+- runFlow: flows/critical-two-tap-reminder.yaml
+- runFlow: flows/critical-sync-retry.yaml

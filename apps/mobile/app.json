@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Don't Forget",
+    "slug": "dont-forget",
+    "version": "0.1.0",
+    "main": "main.js",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.dontforget.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

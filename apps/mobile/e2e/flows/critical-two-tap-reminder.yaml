@@ -1,0 +1,10 @@
+appId: com.dontforget.mobile
+name: Critical - Two tap reminder
+---
+- launchApp
+- assertVisible: 'Home'
+- tapOn: 'Quick Add'
+- inputText: 'Call mom at 6pm'
+- tapOn: 'Create'
+- assertVisible: 'Call mom'
+- assertVisible: '6:00 PM'

@@ -1,0 +1,14 @@
+appId: com.dontforget.mobile
+name: Critical - Sync retry recovery
+---
+- launchApp
+- assertVisible: 'Home'
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element:
+      text: 'Sync'
+    direction: DOWN
+- tapOn: 'Sync'
+- assertVisible: 'Last sync'
+- tapOn: 'Retry'
+- assertVisible: 'Sync complete'

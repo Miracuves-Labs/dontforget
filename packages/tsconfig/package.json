@@ -1,0 +1,12 @@
+{
+  "name": "@dontforget/tsconfig",
+  "version": "0.1.0",
+  "description": "Shared TypeScript configurations for Don't Forget monorepo",
+  "private": true,
+  "main": "index.js",
+  "files": [
+    "base.json",
+    "react-native.json",
+    "nestjs.json"
+  ]
+}

@@ -1,0 +1,13 @@
+appId: com.dontforget.mobile
+name: Critical - Auth and first task
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Sign in'
+- tapOn: 'Continue with Google'
+- assertVisible: 'Home'
+- tapOn: 'New Reminder'
+- tapOn: 'Quick Add'
+- inputText: 'Pay rent tomorrow at 9am'
+- tapOn: 'Save'
+- assertVisible: 'Pay rent'

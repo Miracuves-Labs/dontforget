@@ -1,0 +1,15 @@
+declare module '@react-native-async-storage/async-storage';
+declare module '@react-native-firebase/app';
+declare module '@react-native-firebase/messaging';
+declare module '@notifee/react-native';
+declare module '@react-native-voice/voice';
+declare module 'react-native-voice';
+declare module 'react-native-app-auth';
+declare module 'react-native-config';
+declare module 'react-native-device-info';
+declare module 'react-native-geolocation-service';
+declare module 'react-native-keychain';
+declare module 'react-native-mmkv';
+declare module 'react-native-permissions';
+declare module 'react-native-purchases';
+declare module 'react-native-quick-sqlite';
