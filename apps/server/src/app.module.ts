@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { SyncModule } from './sync/sync.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SharedListModule } from './lists/shared-list.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { PrismaModule } from './prisma/prisma.module';
     // Feature modules
     AuthModule,
     SyncModule,
+    SharedListModule,
     HealthModule,
   ],
 })

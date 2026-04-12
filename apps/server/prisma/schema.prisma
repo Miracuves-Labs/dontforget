@@ -38,8 +38,10 @@ model List {
   isDeleted   Boolean  @default(false)
 
   // Relationships
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tasks Task[]
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+  members     SharedListMember[]
+  attachments Attachment[]
 
   @@map("lists")
 }
@@ -95,4 +97,39 @@ model Device {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("devices")
+}
+
+enum SharedListRole {
+  owner
+  editor
+  viewer
+}
+
+model SharedListMember {
+  id      String         @id @default(cuid())
+  listId  String
+  userId  String
+  role    SharedListRole  @default(editor)
+  addedAt DateTime        @default(now())
+
+  // Relationships
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, userId])
+  @@map("shared_list_members")
+}
+
+model Attachment {
+  id          String   @id @default(cuid())
+  listId      String
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  storageKey  String
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
 }

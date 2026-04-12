@@ -1,36 +1,51 @@
-# Use official Node.js runtime as base image
-FROM node:18-alpine
+# ── Stage 1: Dependencies ──────────────────────────────────────────────
+FROM node:18-alpine AS deps
 
-# Set working directory
 WORKDIR /app
 
-# Install pnpm
-RUN npm install -g pnpm
+RUN corepack enable && corepack prepare pnpm@8 --activate
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json ./apps/server/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/tsconfig/package.json ./packages/tsconfig/
-COPY pnpm-workspace.yaml ./
 
-# Install dependencies
 RUN pnpm install --frozen-lockfile
 
-# Copy source code
+# ── Stage 2: Build ───────────────────────────────────────────────────
+FROM node:18-alpine AS build
+
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@8 --activate
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/server/node_modules ./apps/server/node_modules
+COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
+COPY --from=deps /app/packages/tsconfig/node_modules ./packages/tsconfig/node_modules
 COPY . .
 
-# Generate Prisma client
 RUN cd apps/server && pnpm db:generate
-
-# Build the application
 RUN cd apps/server && pnpm build
 
-# Expose port
+# Prune dev dependencies — only production deps needed at runtime
+RUN cd apps/server && pnpm prune --prod
+
+# ── Stage 3: Production ──────────────────────────────────────────────
+FROM node:18-alpine AS production
+
+WORKDIR /app
+
+RUN addgroup -g 1001 -S appgroup && \
+    adduser -S appuser -u 1001 -G appgroup
+
+COPY --from=build /app/apps/server/dist ./dist
+COPY --from=build /app/apps/server/node_modules ./node_modules
+COPY --from=build /app/apps/server/prisma ./prisma
+COPY --from=build /app/apps/server/package.json ./
+
+USER appuser
+
 EXPOSE 3000
 
-# Set working directory to server
-WORKDIR /app/apps/server
-
-# Start the application
-CMD ["pnpm", "start:prod"]
+CMD ["node", "dist/main.js"]

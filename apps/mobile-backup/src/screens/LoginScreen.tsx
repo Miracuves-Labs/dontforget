@@ -20,26 +20,14 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const handleAppleSignIn = async () => {
     try {
       setLoading(true);
-      
-      // In a real app, you would integrate with Apple Sign In
-      // For now, we'll simulate with a test token
-      Alert.alert(
-        'Demo Mode', 
-        'This is a demo. Real Apple Sign In would be integrated here.',
-        [
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-          {
-            text: 'Use Test Account',
-            onPress: () => testSignIn('apple'),
-          },
-        ]
-      );
+      const result = await signInWithApple();
+
+      if (!result.success && result.error !== 'cancelled') {
+        Alert.alert('Sign In Failed', result.error ?? 'Could not sign in with Apple. Please try again.');
+      }
     } catch (error) {
       console.error('Apple sign in error:', error);
-      Alert.alert('Error', 'Failed to sign in with Apple');
+      Alert.alert('Error', 'An unexpected error occurred during Apple Sign In.');
     } finally {
       setLoading(false);
     }
@@ -48,53 +36,20 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
-      
-      // In a real app, you would integrate with Google Sign In
-      // For now, we'll simulate with a test token
-      Alert.alert(
-        'Demo Mode', 
-        'This is a demo. Real Google Sign In would be integrated here.',
-        [
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-          {
-            text: 'Use Test Account',
-            onPress: () => testSignIn('google'),
-          },
-        ]
-      );
-    } catch (error) {
-      console.error('Google sign in error:', error);
-      Alert.alert('Error', 'Failed to sign in with Google');
-    } finally {
-      setLoading(false);
-    }
-  };
+      const result = await signInWithGoogle();
 
-  const testSignIn = async (provider: 'apple' | 'google') => {
-    try {
-      setLoading(true);
-      
-      // This will fail with our real backend, but shows the flow
-      const result = provider === 'apple' 
-        ? await signInWithApple('test-apple-token') 
-        : await signInWithGoogle('test-google-token');
-
-      if (!result.success) {
-        Alert.alert('Authentication', `${result.error}\n\nThis is expected in demo mode since we need real OAuth tokens.`);
+      if (!result.success && result.error !== 'cancelled') {
+        Alert.alert('Sign In Failed', result.error ?? 'Could not sign in with Google. Please try again.');
       }
     } catch (error) {
-      console.error('Test sign in error:', error);
-      Alert.alert('Demo Info', 'This demonstrates the auth flow. In production, real OAuth tokens would be used.');
+      console.error('Google sign in error:', error);
+      Alert.alert('Error', 'An unexpected error occurred during Google Sign In.');
     } finally {
       setLoading(false);
     }
   };
 
   const continueAsGuest = () => {
-    // For demo purposes, allow guest access
     Alert.alert(
       'Guest Mode',
       'Continue without signing in? Some features may be limited.',
@@ -107,7 +62,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           text: 'Continue',
           onPress: () => navigation.replace('Home'),
         },
-      ]
+      ],
     );
   };
 
@@ -130,11 +85,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <>
-                <Text style={[styles.buttonText, styles.appleButtonText]}>
-                  🍎 Continue with Apple
-                </Text>
-              </>
+              <Text style={[styles.buttonText, styles.appleButtonText]}>
+                Continue with Apple
+              </Text>
             )}
           </TouchableOpacity>
 
@@ -146,11 +99,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             {loading ? (
               <ActivityIndicator color="#1f2937" />
             ) : (
-              <>
-                <Text style={[styles.buttonText, styles.googleButtonText]}>
-                  🔍 Continue with Google
-                </Text>
-              </>
+              <Text style={[styles.buttonText, styles.googleButtonText]}>
+                Continue with Google
+              </Text>
             )}
           </TouchableOpacity>
         </View>
@@ -159,7 +110,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <TouchableOpacity onPress={continueAsGuest}>
             <Text style={styles.guestText}>Continue as Guest</Text>
           </TouchableOpacity>
-          
+
           <Text style={styles.disclaimer}>
             By continuing, you agree to our Terms of Service and Privacy Policy
           </Text>

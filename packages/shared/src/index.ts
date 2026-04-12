@@ -9,3 +9,6 @@ export * from './domain';
 
 // Export time handling utilities
 export * from './time';
+
+export * from './repositories/ListRepository';
+export * from './repositories/ReminderRepository';

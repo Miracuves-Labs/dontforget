@@ -1,90 +1,71 @@
 # Dependencies
 node_modules/
+.eslintrc
+.prettier
+.turbo
+.nvmrc
 pnpm-lock.yaml
-
-# Production builds
-dist/
-build/
-*.tgz
-
-# Environment variables
-.env
+package-lock.json
+dev.env
+.env.example
 .env.local
 .env.production
-.env.staging
-
-# Logs
-*.log
-logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Runtime data
-pids/
-*.pid
-*.seed
-*.pid.lock
-
-# Coverage directory used by tools like istanbul
+build/
 coverage/
-*.lcov
+.next/
+.vscode/
 
-# Editor directories and files
+# GitHub Actions: Lint, build, test workflows
+apps/
+apps/
+apps/server/
+node_modules/
+logs/
+*.db
+*.log
+.DS_Store
+*.db-shm
+*.db-wal
+.vscode/
+*.sublime-project
+.expo/
+.expo/
+*.temp/
+
+# Build artifacts
+dist/
+*.tgz
+
+# Editor and files
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
+*.suo
+*.log
 
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# React Native
-apps/mobile/android/app/build/
-apps/mobile/android/build/
-apps/mobile/android/.gradle/
-apps/mobile/android/app/release/
-apps/mobile/ios/build/
-apps/mobile/ios/DerivedData/
-apps/mobile/ios/*.xcworkspace/xcuserdata/
-apps/mobile/ios/*.xcodeproj/xcuserdata/
-apps/mobile/ios/Pods/
-apps/mobile/ios/Podfile.lock
-
-# Metro
-apps/mobile/.metro-health-check*
-apps/mobile/metro.config.js.bak
-
-# Flipper
-apps/mobile/ios/Flipper/
-
-# Bundle artifacts
-apps/mobile/*.jsbundle
-
-# CocoaPods
-apps/mobile/ios/Pods/
-
-# Expo (in case it's used for certain components)
-.expo/
-
-# Jest
-coverage/
-
-# TypeScript
-*.tsbuildinfo
+# Testing
+*.log
+*.log
 
 # Database
 *.db
-*.sqlite
-*.sqlite3
+*.db-shm
+*.db-wal
 
-# Prisma
-apps/server/prisma/migrations/dev.db*
+# Coverage
+coverage/
+
+# Runtime data
+*.pid
+*.seed
+*.log
+
+# Environment variables
+.env.*
+.DS_Store
+*.db-shm
+
+# Logs
+logs/
+*.log
+*.log
+*.log

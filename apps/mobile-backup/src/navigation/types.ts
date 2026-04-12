@@ -6,6 +6,7 @@ export type RootStackParamList = {
   DevStore: undefined;
   NotificationPreview: undefined;
   TaskDetail: { taskId: string };
+  SharedList: { listId: string };
   LocationPicker: { 
     taskId: string; 
     onLocationSelected?: (location: { latitude: number; longitude: number; radius: number; label: string }) => void;

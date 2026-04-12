@@ -16,8 +16,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signInWithApple: (appleToken: string) => Promise<AuthResult>;
-  signInWithGoogle: (googleToken: string) => Promise<AuthResult>;
+  signInWithApple: () => Promise<AuthResult>;
+  signInWithGoogle: () => Promise<AuthResult>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -61,8 +61,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (storedToken && storedUser) {
         setToken(storedToken);
         setUser(JSON.parse(storedUser));
-        
-        // Set token in services
+
         syncService.setAuthToken(storedToken);
       }
     } catch (error) {
@@ -97,42 +96,44 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const handleAuthSuccess = async (result: AuthResult) => {
     if (result.success && result.data) {
       const { token: authToken, user: userData } = result.data;
-      
+
       setToken(authToken);
       setUser(userData);
-      
-      // Set token in services
+
       syncService.setAuthToken(authToken);
-      
-      // Store in AsyncStorage
+
       await storeAuth(authToken, userData);
     }
     return result;
   };
 
-  const signInWithApple = async (appleToken: string): Promise<AuthResult> => {
-    const result = await authService.signInWithApple(appleToken);
+  /**
+   * Kicks off the full Apple OAuth flow via react-native-app-auth,
+   * then exchanges the resulting idToken with our backend.
+   */
+  const signInWithApple = async (): Promise<AuthResult> => {
+    const result = await authService.performAppleSignIn();
     return handleAuthSuccess(result);
   };
 
-  const signInWithGoogle = async (googleToken: string): Promise<AuthResult> => {
-    const result = await authService.signInWithGoogle(googleToken);
+  /**
+   * Kicks off the full Google OAuth flow via react-native-app-auth,
+   * then exchanges the resulting idToken with our backend.
+   */
+  const signInWithGoogle = async (): Promise<AuthResult> => {
+    const result = await authService.performGoogleSignIn();
     return handleAuthSuccess(result);
   };
 
   const signOut = async () => {
     try {
-      // Clear auth state
       setUser(null);
       setToken(null);
-      
-      // Clear stored auth
+
       await clearAuth();
-      
-      // Clear service tokens
+
       syncService.setAuthToken('');
-      
-      // Optional: Call logout endpoint
+
       await authService.signOut();
     } catch (error) {
       console.error('Sign out error:', error);
@@ -140,7 +141,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const refresh = async () => {
-    // Reload auth from storage
     await loadStoredAuth();
   };
 
