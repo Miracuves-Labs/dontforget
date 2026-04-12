@@ -19,12 +19,17 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "verbatimModuleSyntax": false,
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false,
+    "declaration": false,
+    "declarationMap": false
   },
   "exclude": [
     "node_modules",
     "android",
-    "ios", 
+    "ios",
     "metro.config.js",
     "__tests__",
     "coverage",

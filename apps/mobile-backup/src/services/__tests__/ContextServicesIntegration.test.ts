@@ -428,7 +428,7 @@ const createIntegrationTestSuite = (): TestSuite => {
 /**
  * Test runner function
  */
-const runContextServiceTests = async (): Promise<{
+export const runContextServiceTests = async (): Promise<{
   totalTests: number;
   passedTests: number;
   failedTests: number;

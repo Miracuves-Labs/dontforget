@@ -16,10 +16,24 @@ import { useAuth } from '../contexts/AuthContext';
 
 dayjs.extend(relativeTime);
 
+interface TaskWithReminders {
+  task: {
+    id: string;
+    title: string;
+    status: string;
+    createdAt: string;
+  };
+  reminders: Array<{
+    type: string;
+    nextFireTs: string;
+    taskId: string;
+  }>;
+}
+
 // HomeScreen component shows tasks and connects to backend
 
 export const HomeScreen = ({navigation}: any) => {
-  const [tasks, setTasks] = useState([]);
+  const [tasks, setTasks] = useState<TaskWithReminders[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
@@ -77,14 +91,14 @@ export const HomeScreen = ({navigation}: any) => {
       const syncedReminders = syncResult.data?.reminders || [];
       
       // Combine tasks with their reminders
-      const tasksWithReminders = syncedTasks.map((task) => ({
+      const tasksWithReminders = syncedTasks.map((task: Record<string, any>) => ({
         task: {
-          id: task.id,
-          title: task.content || task.title || 'Untitled Task',
-          status: task.completed ? 'done' : 'pending',
-          createdAt: task.createdAt,
+          id: task.id as string,
+          title: (task.content || task.title || 'Untitled Task') as string,
+          status: (task.completed ? 'done' : 'pending') as string,
+          createdAt: task.createdAt as string,
         },
-        reminders: syncedReminders.filter((reminder) => reminder.taskId === task.id)
+        reminders: syncedReminders.filter((reminder: Record<string, any>) => reminder.taskId === task.id)
       }));
 
       setTasks(tasksWithReminders);
@@ -102,7 +116,7 @@ export const HomeScreen = ({navigation}: any) => {
     }
   };
 
-  const getTaskStatusIcon = (status) => {
+  const getTaskStatusIcon = (status: string): string => {
     switch (status) {
       case 'done': return '✅';
       case 'snoozed': return '😴';
@@ -110,7 +124,7 @@ export const HomeScreen = ({navigation}: any) => {
     }
   };
 
-  const getNextReminderTime = (reminders) => {
+  const getNextReminderTime = (reminders: Array<{ type: string; nextFireTs: string }>): string | null => {
     const now = dayjs();
     const upcoming = reminders
       .filter(r => r.type === 'time' && dayjs(r.nextFireTs).isAfter(now))
