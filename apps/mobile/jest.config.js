@@ -2,6 +2,7 @@ module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  testMatch: ['**/?(*.)+(test).[tj]s?(x)'],
   testPathIgnorePatterns: [
     '<rootDir>/node_modules/',
     '<rootDir>/android/',
@@ -25,6 +26,7 @@ module.exports = {
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov'],
   globals: {
+    __DEV__: true,
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.jest.json',
     },

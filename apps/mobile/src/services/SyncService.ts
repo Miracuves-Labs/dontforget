@@ -1,4 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../services/api';
+
+const DEVICE_ID_STORAGE_KEY = '@dontforget:device_id';
 
 export interface SyncData {
   lists: any[];
@@ -16,13 +19,11 @@ export interface SyncResult {
 export class SyncService {
   private static instance: SyncService;
   private authToken: string | null = null;
-  private deviceId: string;
+  /** Cached in-memory copy of the persisted device ID. */
+  private deviceId: string | null = null;
   private lastSyncAt: string | null = null;
 
-  private constructor() {
-    // Generate a unique device ID or get from storage
-    this.deviceId = this.generateDeviceId();
-  }
+  private constructor() {}
 
   static getInstance(): SyncService {
     if (!SyncService.instance) {
@@ -35,9 +36,40 @@ export class SyncService {
     this.authToken = token;
   }
 
-  private generateDeviceId(): string {
-    // Generate a unique device ID - in a real app, use device-specific ID
-    return `device_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+  /**
+   * Returns a stable device ID that persists across app restarts.
+   * On first call it generates a new ID, writes it to AsyncStorage, and caches
+   * it in memory. On subsequent calls it returns the cached value (or reads it
+   * from storage if the in-memory cache was cleared).
+   */
+  async getDeviceId(): Promise<string> {
+    // Return in-memory cache if available
+    if (this.deviceId) {
+      return this.deviceId;
+    }
+
+    try {
+      // Try to read from persistent storage
+      const stored = await AsyncStorage.getItem(DEVICE_ID_STORAGE_KEY);
+      if (stored) {
+        this.deviceId = stored;
+        return stored;
+      }
+
+      // Generate a new ID (UUID v4-style)
+      const newId = `device_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .substring(2, 10)}`;
+      await AsyncStorage.setItem(DEVICE_ID_STORAGE_KEY, newId);
+      this.deviceId = newId;
+      return newId;
+    } catch (error) {
+      // AsyncStorage unavailable (e.g., in tests) — fall back to a session-scoped ID
+      if (!this.deviceId) {
+        this.deviceId = `device_fallback_${Date.now().toString(36)}`;
+      }
+      return this.deviceId;
+    }
   }
 
   private async makeAuthenticatedRequest(
@@ -63,9 +95,10 @@ export class SyncService {
 
   async registerDevice(): Promise<SyncResult> {
     try {
+      const deviceId = await this.getDeviceId();
       const response = await this.makeAuthenticatedRequest('/auth/device', {
         method: 'POST',
-        body: JSON.stringify({ deviceId: this.deviceId }),
+        body: JSON.stringify({ deviceId }),
       });
 
       const result = await response.json();
@@ -88,8 +121,9 @@ export class SyncService {
 
   async pushSync(syncData: SyncData): Promise<SyncResult> {
     try {
+      const deviceId = await this.getDeviceId();
       const pushData = {
-        deviceId: this.deviceId,
+        deviceId,
         ...syncData,
         lastSyncAt: this.lastSyncAt,
       };
@@ -191,9 +225,5 @@ export class SyncService {
 
   setLastSyncAt(timestamp: string | null) {
     this.lastSyncAt = timestamp;
-  }
-
-  getDeviceId(): string {
-    return this.deviceId;
   }
 }

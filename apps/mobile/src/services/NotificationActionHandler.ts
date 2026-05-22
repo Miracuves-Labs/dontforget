@@ -300,8 +300,15 @@ export class NotificationActionHandler {
   }
 }
 
-// Create singleton instance
-export const notificationActionHandler = new NotificationActionHandler();
+let notificationActionHandler: NotificationActionHandler | null = null;
+
+export function getNotificationActionHandler(): NotificationActionHandler {
+  if (!notificationActionHandler) {
+    notificationActionHandler = new NotificationActionHandler();
+  }
+
+  return notificationActionHandler;
+}
 
 /**
  * Initialize background action handling
@@ -309,7 +316,7 @@ export const notificationActionHandler = new NotificationActionHandler();
 export function initializeNotificationActions(): void {
   notificationService.setBackgroundActionHandler(
     async (actionId: NotificationActionId, reminderId: ULID) => {
-      const result = await notificationActionHandler.handleAction(actionId, reminderId);
+      const result = await getNotificationActionHandler().handleAction(actionId, reminderId);
       if (!result.success) {
         console.error('Background action failed:', result.error);
       }

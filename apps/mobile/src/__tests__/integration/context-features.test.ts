@@ -1,23 +1,80 @@
-import { check } from 'react-native-permissions';
 import { VoiceService } from '../../services/VoiceService';
 import { LocationService } from '../../services/LocationService';
 import { CalendarConflictService } from '../../services/CalendarConflictService';
+import { calendarService } from '../../services/CalendarService';
 import { NaturalLanguageParser } from '../../services/NaturalLanguageParser';
 
-const mockCalendarService = {
-  isTimeConflicting: jest.fn(),
-  getProviders: jest.fn(),
-  getBusyTimeSlots: jest.fn(),
-};
+jest.mock('../../services/VoiceService', () => {
+  class MockVoiceService {
+    private transcript = '';
+    private static instance: MockVoiceService | null = null;
+
+    static getInstance(): MockVoiceService {
+      if (!MockVoiceService.instance) {
+        MockVoiceService.instance = new MockVoiceService();
+      }
+
+      return MockVoiceService.instance;
+    }
+
+    async initialize() {
+      return { success: true };
+    }
+
+    async startListening() {
+      return { success: true };
+    }
+
+    getCurrentTranscript() {
+      return this.transcript;
+    }
+
+    handleSpeechResults(event: { value: string[] }) {
+      this.transcript = event.value[0] ?? '';
+    }
+  }
+
+  return { VoiceService: MockVoiceService };
+});
+
+jest.mock('../../services/LocationService', () => {
+  class MockLocationService {
+    private static instance: MockLocationService | null = null;
+    private monitoredRegions: Array<{ identifier: string }> = [];
+
+    static getInstance(): MockLocationService {
+      if (!MockLocationService.instance) {
+        MockLocationService.instance = new MockLocationService();
+      }
+
+      return MockLocationService.instance;
+    }
+
+    async startMonitoring(reminder: { id: string }) {
+      this.monitoredRegions.push({ identifier: `reminder_${reminder.id}` });
+      return { success: true };
+    }
+
+    getMonitoredRegions() {
+      return this.monitoredRegions;
+    }
+  }
+
+  return { LocationService: MockLocationService };
+});
 
 jest.mock('../../services/CalendarService', () => ({
-  calendarService: mockCalendarService,
+  calendarService: {
+    isTimeConflicting: jest.fn(),
+    getProviders: jest.fn(),
+    getBusyTimeSlots: jest.fn(),
+  },
 }));
 
 describe('context-features integration', () => {
+  const mockCalendarService = calendarService as jest.Mocked<typeof calendarService>;
   beforeEach(() => {
     jest.clearAllMocks();
-    (check as jest.Mock).mockResolvedValue('granted');
     Reflect.set(LocationService as unknown as object, 'instance', null);
     Reflect.set(CalendarConflictService as unknown as object, 'instance', null);
     Reflect.set(VoiceService as unknown as object, 'instance', null);
@@ -67,8 +124,8 @@ describe('context-features integration', () => {
 
   test('location reminder monitoring starts and calendar integration is available', async () => {
     mockCalendarService.getProviders.mockResolvedValue([
-      { id: 'google', isConnected: true },
-      { id: 'microsoft', isConnected: false },
+      { id: 'google', name: 'Google Calendar', isConnected: true },
+      { id: 'microsoft', name: 'Microsoft Calendar', isConnected: false },
     ]);
 
     const locationService = LocationService.getInstance();

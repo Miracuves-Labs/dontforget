@@ -9,6 +9,14 @@
     "assetBundlePatterns": [
       "**/*"
     ],
+    "plugins": [
+      [
+        "@react-native-voice/voice",
+        {
+          "microphonePermission": "Allow Don't Forget to access your microphone for voice reminders"
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true,
       "usesAppleSignIn": true

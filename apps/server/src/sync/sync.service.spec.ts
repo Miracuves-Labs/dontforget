@@ -19,6 +19,7 @@ describe('SyncService', () => {
     prisma.device.upsert.mockResolvedValue({});
     prisma.list.findUnique.mockResolvedValue({
       id: 'list_1',
+      userId: 'user_1',
       updatedAt: new Date('2026-03-08T12:00:00.000Z'),
     });
 

@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PushSyncDto } from './dto/push-sync.dto';
 
 export interface SyncResult<T = any> {
@@ -24,7 +25,10 @@ export interface PushSyncData {
 export class SyncService {
   private readonly logger = new Logger(SyncService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private readonly notificationsService?: NotificationsService,
+  ) {}
 
   async pushSync(userId: string, pushSyncDto: PushSyncDto): Promise<SyncResult<PushSyncData>> {
     try {
@@ -36,12 +40,16 @@ export class SyncService {
         where: { id: pushSyncDto.deviceId },
         update: { 
           lastSyncAt: now,
-          userId: userId
+          userId: userId,
+          ...(pushSyncDto.platform && { platform: pushSyncDto.platform }),
+          ...(pushSyncDto.pushToken && { pushToken: pushSyncDto.pushToken }),
         },
         create: {
           id: pushSyncDto.deviceId,
           userId: userId,
           lastSyncAt: now,
+          platform: pushSyncDto.platform,
+          pushToken: pushSyncDto.pushToken,
         },
       });
 
@@ -50,6 +58,12 @@ export class SyncService {
         const existingList = await this.prisma.list.findUnique({
           where: { id: listData.id },
         });
+
+        // SECURITY: reject cross-user overwrites
+        if (existingList && existingList.userId !== userId) {
+          this.logger.warn(`Push sync: userId ${userId} attempted to overwrite list ${listData.id} owned by ${existingList.userId}`);
+          continue;
+        }
 
         if (existingList && existingList.updatedAt > new Date(listData.updatedAt)) {
           // Server version is newer - conflict
@@ -68,6 +82,9 @@ export class SyncService {
           update: {
             name: listData.name,
             description: listData.description,
+            color: listData.color,
+            emoji: listData.emoji,
+            sortOrder: listData.sortOrder ?? 0,
             updatedAt: new Date(listData.updatedAt),
             isDeleted: listData.isDeleted,
           },
@@ -76,18 +93,29 @@ export class SyncService {
             userId: userId,
             name: listData.name,
             description: listData.description,
+            color: listData.color,
+            emoji: listData.emoji,
+            sortOrder: listData.sortOrder ?? 0,
             createdAt: new Date(listData.createdAt),
             updatedAt: new Date(listData.updatedAt),
             isDeleted: listData.isDeleted,
           },
         });
+        void this.notifySharedListMembers(listData.id, userId);
       }
 
       // Process tasks with conflict resolution
       for (const taskData of pushSyncDto.tasks) {
         const existingTask = await this.prisma.task.findUnique({
           where: { id: taskData.id },
+          include: { list: { select: { userId: true } } },
         });
+
+        // SECURITY: reject cross-user overwrites
+        if (existingTask && existingTask.list.userId !== userId) {
+          this.logger.warn(`Push sync: userId ${userId} attempted to overwrite task ${taskData.id} owned by ${existingTask.list.userId}`);
+          continue;
+        }
 
         if (existingTask && existingTask.updatedAt > new Date(taskData.updatedAt)) {
           // Server version is newer - conflict
@@ -110,18 +138,26 @@ export class SyncService {
             completedAt: taskData.completedAt ? new Date(taskData.completedAt) : null,
             dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null,
             priority: taskData.priority,
+            parentId: taskData.parentId ?? null,
+            sortOrder: taskData.sortOrder ?? 0,
+            duration: taskData.duration ?? null,
+            urls: taskData.urls ?? [],
             updatedAt: new Date(taskData.updatedAt),
             isDeleted: taskData.isDeleted,
           },
           create: {
             id: taskData.id,
             listId: taskData.listId,
+            parentId: taskData.parentId,
             content: taskData.content,
             notes: taskData.notes,
             completed: taskData.completed,
             completedAt: taskData.completedAt ? new Date(taskData.completedAt) : null,
             dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null,
             priority: taskData.priority,
+            sortOrder: taskData.sortOrder ?? 0,
+            duration: taskData.duration,
+            urls: taskData.urls ?? [],
             createdAt: new Date(taskData.createdAt),
             updatedAt: new Date(taskData.updatedAt),
             isDeleted: taskData.isDeleted,
@@ -133,7 +169,14 @@ export class SyncService {
       for (const reminderData of pushSyncDto.reminders) {
         const existingReminder = await this.prisma.reminder.findUnique({
           where: { id: reminderData.id },
+          include: { task: { include: { list: { select: { userId: true } } } } },
         });
+
+        // SECURITY: reject cross-user overwrites
+        if (existingReminder && existingReminder.task.list.userId !== userId) {
+          this.logger.warn(`Push sync: userId ${userId} attempted to overwrite reminder ${reminderData.id} owned by ${existingReminder.task.list.userId}`);
+          continue;
+        }
 
         if (existingReminder && existingReminder.updatedAt > new Date(reminderData.updatedAt)) {
           // Server version is newer - conflict
@@ -235,6 +278,23 @@ export class SyncService {
         success: false,
         error: 'Failed to pull sync data',
       };
+    }
+  }
+
+  private async notifySharedListMembers(listId: string, excludeUserId: string): Promise<void> {
+    if (!this.notificationsService) return;
+    try {
+      const members = await this.prisma.sharedListMember.findMany({
+        where: { listId, userId: { not: excludeUserId } },
+        select: { userId: true },
+      });
+      await Promise.allSettled(
+        members.map(m =>
+          this.notificationsService!.sendPush(m.userId, 'List updated', 'A shared list was updated.'),
+        ),
+      );
+    } catch {
+      // Never fail sync due to notification errors
     }
   }
 }

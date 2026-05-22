@@ -27,6 +27,10 @@ import type {
 import { useAuth } from '../contexts/AuthContext';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { settingsStore } from '../data/SettingsStore';
+import { SyncService } from '../services/SyncService';
+import { TagStore, type Tag } from '../services/TagStore';
+import { TagChip } from '../components/TagChip';
+import { TagSelector } from '../components/TagSelector';
 
 type Props = RootStackScreenProps<'AddQuick'>;
 
@@ -44,7 +48,7 @@ interface ParsedPreview {
 }
 
 export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { timezone } = useUserSettings();
   const [reminderText, setReminderText] = useState('');
   const [preview, setPreview] = useState<ParsedPreview | null>(null);
@@ -52,6 +56,10 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [taskCreationService, setTaskCreationService] =
     useState<TaskCreationService | null>(null);
+
+  // Tag state
+  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
+  const [showTagSelector, setShowTagSelector] = useState(false);
 
   // Voice input state
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
@@ -199,6 +207,29 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
       );
 
       if (result.success) {
+        // Apply selected tag IDs to the created task.
+        let syncTask = result.data?.task;
+        if (syncTask && selectedTags.length > 0) {
+          const sm = ServiceManager.getInstance();
+          const updateResult = await sm.getTaskRepo().update(syncTask.id, {
+            tagIds: selectedTags.map((t) => t.id),
+          });
+          if (updateResult.success) {
+            syncTask = updateResult.data;
+          }
+        }
+
+        // Push to server in background (fire-and-forget) so the UI stays fast.
+        // Only attempt when the user is signed in; silently log sync errors.
+        if (isAuthenticated && syncTask) {
+          const reminders = result.data?.reminders ?? [];
+          SyncService.getInstance()
+            .pushSync({ tasks: [syncTask], lists: [], reminders })
+            .catch((err: unknown) => {
+              console.warn('[AddQuickScreen] Background sync failed:', err);
+            });
+        }
+
         Alert.alert('Success', 'Task created successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
@@ -215,10 +246,28 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
 
   // Voice input methods
   const startVoiceInput = async () => {
+    const permissionStatus = await voiceService.checkPermissions();
+    if (
+      permissionStatus.microphone === 'blocked' ||
+      permissionStatus.speechRecognition === 'blocked'
+    ) {
+      contextPermissionManager.handleBlockedPermissions('voice');
+      return;
+    }
+
     if (!hasVoicePermission) {
       const result =
         await contextPermissionManager.requestFeaturePermissions('voice');
       if (!result.success || !result.data) {
+        const refreshedStatus = await voiceService.checkPermissions();
+        if (
+          refreshedStatus.microphone === 'blocked' ||
+          refreshedStatus.speechRecognition === 'blocked'
+        ) {
+          contextPermissionManager.handleBlockedPermissions('voice');
+          return;
+        }
+
         contextPermissionManager.showPermissionRationale('voice');
         return;
       }
@@ -233,7 +282,10 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
       });
 
       if (!result.success) {
-        Alert.alert('Voice Error', 'Failed to start voice recognition');
+        Alert.alert(
+          'Voice Error',
+          result.error?.message || 'Failed to start voice recognition',
+        );
       }
     } catch (error) {
       console.error('Voice start error:', error);
@@ -406,6 +458,32 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
           )}
         </View>
 
+        {/* Tags */}
+        <View style={styles.tagsSection}>
+          <View style={styles.tagsHeader}>
+            <Text style={styles.tagsLabel}>Labels</Text>
+            <TouchableOpacity
+              style={styles.addTagButton}
+              onPress={() => setShowTagSelector(true)}
+            >
+              <Text style={styles.addTagButtonText}>＋ Add</Text>
+            </TouchableOpacity>
+          </View>
+          {selectedTags.length > 0 && (
+            <View style={styles.tagsChipsRow}>
+              {selectedTags.map((tag) => (
+                <TagChip
+                  key={tag.id}
+                  tag={tag}
+                  onRemove={() =>
+                    setSelectedTags((prev) => prev.filter((t) => t.id !== tag.id))
+                  }
+                />
+              ))}
+            </View>
+          )}
+        </View>
+
         {/* Live Preview */}
         {preview && (
           <View style={styles.previewContainer}>
@@ -533,6 +611,16 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <TagSelector
+        visible={showTagSelector}
+        initialSelected={selectedTags.map((t) => t.id)}
+        onConfirm={(tags) => {
+          setSelectedTags(tags);
+          setShowTagSelector(false);
+        }}
+        onClose={() => setShowTagSelector(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -772,5 +860,34 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '600',
+  },
+  tagsSection: {
+    marginBottom: 16,
+  },
+  tagsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  tagsLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  addTagButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: '#eff6ff',
+    borderRadius: 8,
+  },
+  addTagButtonText: {
+    fontSize: 13,
+    color: '#3b82f6',
+    fontWeight: '600',
+  },
+  tagsChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
 });

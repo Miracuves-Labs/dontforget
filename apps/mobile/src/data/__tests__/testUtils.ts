@@ -11,6 +11,100 @@ import type { ULID } from '@dontforget/shared';
 class TestDatabase {
   private data: Map<string, any[]> = new Map();
 
+  private filterRows(table: any[], whereClause: string, params: any[]): any[] {
+    let filteredRows = [...table];
+
+    if (!whereClause.includes('WHERE')) {
+      return filteredRows;
+    }
+
+    let paramIndex = 0;
+    const conditions = whereClause
+      .split(/ORDER BY|GROUP BY|LIMIT/i)[0]
+      .replace(/^.*WHERE/i, '')
+      .split(/AND/i)
+      .map(condition => condition.trim())
+      .filter(Boolean);
+
+    for (const condition of conditions) {
+      if (condition.includes('id = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.id === value);
+        continue;
+      }
+
+      if (condition.includes('userId = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.userId === value);
+        continue;
+      }
+
+      if (condition.includes('taskId = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.taskId === value);
+        continue;
+      }
+
+      if (condition.includes('listId = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.listId === value);
+        continue;
+      }
+
+      if (condition.includes('status = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.status === value);
+        continue;
+      }
+
+      if (condition.includes('type = ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.type === value);
+        continue;
+      }
+
+      if (condition.includes('listId IS NULL')) {
+        filteredRows = filteredRows.filter(row => row.listId == null);
+        continue;
+      }
+
+      if (condition.includes('nextFireTs <= ?')) {
+        const value = params[paramIndex++];
+        filteredRows = filteredRows.filter(row => row.nextFireTs <= value);
+        continue;
+      }
+    }
+
+    return filteredRows;
+  }
+
+  private sortRows(rows: any[], clause: string): any[] {
+    const sortedRows = [...rows];
+
+    if (clause.includes('sortOrder ASC')) {
+      sortedRows.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      return sortedRows;
+    }
+
+    if (clause.includes('priority DESC') && clause.includes('createdAt DESC')) {
+      sortedRows.sort((a, b) => {
+        const priorityDiff = (b.priority || 0) - (a.priority || 0);
+        if (priorityDiff !== 0) {
+          return priorityDiff;
+        }
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      });
+      return sortedRows;
+    }
+
+    if (clause.includes('nextFireTs ASC')) {
+      sortedRows.sort((a, b) => String(a.nextFireTs || '').localeCompare(String(b.nextFireTs || '')));
+      return sortedRows;
+    }
+
+    return sortedRows;
+  }
+
   constructor() {
     // Initialize empty tables
     this.data.set('users', []);
@@ -21,15 +115,17 @@ class TestDatabase {
   }
 
   execute(query: string, params: any[] = []): any {
+    const normalizedQuery = query.replace(/\s+/g, ' ').trim();
+
     // Simple INSERT parsing for tests
-    const insertMatch = query.match(/INSERT INTO (\w+) \([^)]+\) VALUES \([^)]+\)/i);
+    const insertMatch = normalizedQuery.match(/INSERT INTO (\w+) \([^)]+\) VALUES \([^)]+\)/i);
     if (insertMatch) {
       const tableName = insertMatch[1];
       if (!tableName) return {};
       const table = this.data.get(tableName) || [];
       
       // Extract column names
-      const columnsMatch = query.match(/\(([^)]+)\) VALUES/i);
+      const columnsMatch = normalizedQuery.match(/\(([^)]+)\) VALUES/i);
       const columns = columnsMatch?.[1].split(',').map(col => col.trim()) || [];
       
       // Create row object
@@ -42,66 +138,73 @@ class TestDatabase {
       return { insertId: table.length };
     }
 
+    const nextOrderMatch = normalizedQuery.match(/SELECT COALESCE\(MAX\(sortOrder\), -1\) \+ 1 as nextOrder FROM (\w+) WHERE userId = \?/i);
+    if (nextOrderMatch) {
+      const tableName = nextOrderMatch[1];
+      const userId = params[0];
+      const rows = (this.data.get(tableName) || []).filter(row => row.userId === userId);
+      const nextOrder = rows.length === 0
+        ? 0
+        : Math.max(...rows.map(row => row.sortOrder || 0)) + 1;
+      return { rows: { _array: [{ nextOrder }] } };
+    }
+
     // Simple UPDATE parsing
-    const updateMatch = query.match(/UPDATE (\w+) SET (.+) WHERE (.+)/i);
+    const updateMatch = normalizedQuery.match(/UPDATE (\w+) SET (.+) WHERE (.+)/i);
     if (updateMatch) {
       const tableName = updateMatch[1];
       const table = this.data.get(tableName) || [];
-      
-      // Find matching rows (simple id match for tests)
+
+      const setClause = updateMatch[2];
+      const updates = setClause.split(',').map(update => update.trim());
       const whereClause = updateMatch[3];
-      const idMatch = whereClause.match(/id = \?/);
-      if (idMatch) {
-        const targetId = params[params.length - 1]; // ID is last param
-        const rowIndex = table.findIndex(row => row.id === targetId);
-        if (rowIndex >= 0) {
-          // Update row (simplified)
-          const setClause = updateMatch[2];
-          const updates = setClause.split(',').map(u => u.trim());
-          let paramIndex = 0;
-          
-          updates.forEach(update => {
-            const [column] = update.split('=').map(s => s.trim());
-            if (paramIndex < params.length - 1) {
-              table[rowIndex][column] = params[paramIndex];
-              paramIndex++;
-            }
-          });
-        }
+      const whereParams = params.slice(updates.length);
+      const matchingRows = this.filterRows(table, `WHERE ${whereClause}`, whereParams);
+
+      for (const row of matchingRows) {
+        let paramIndex = 0;
+        updates.forEach(update => {
+          const [column] = update.split('=').map(segment => segment.trim());
+          row[column] = params[paramIndex++];
+        });
       }
-      return { changes: 1 };
+      return { changes: matchingRows.length };
     }
 
     // Simple DELETE parsing
-    const deleteMatch = query.match(/DELETE FROM (\w+) WHERE (.+)/i);
+    const deleteAllMatch = normalizedQuery.match(/DELETE FROM (\w+)$/i);
+    if (deleteAllMatch) {
+      const tableName = deleteAllMatch[1];
+      this.data.set(tableName, []);
+      return { changes: 1 };
+    }
+
+    const deleteMatch = normalizedQuery.match(/DELETE FROM (\w+) WHERE (.+)/i);
     if (deleteMatch) {
       const tableName = deleteMatch[1];
       const table = this.data.get(tableName) || [];
-      
-      const whereClause = deleteMatch[2];
-      const idMatch = whereClause.match(/id = \?/);
-      if (idMatch && params.length > 0) {
-        const targetId = params[0];
-        const index = table.findIndex(row => row.id === targetId);
+
+      const matchingRows = this.filterRows(table, `WHERE ${deleteMatch[2]}`, params);
+      for (const row of matchingRows) {
+        const index = table.findIndex(existingRow => existingRow === row);
         if (index >= 0) {
-          table.splice(index, 1);
-          
-          // Cascade delete for reminders when task is deleted
+          const [deletedRow] = table.splice(index, 1);
+
           if (tableName === 'tasks') {
             const reminders = this.data.get('reminders') || [];
             for (let i = reminders.length - 1; i >= 0; i--) {
-              if (reminders[i].taskId === targetId) {
+              if (reminders[i].taskId === deletedRow.id) {
                 reminders.splice(i, 1);
               }
             }
           }
         }
       }
-      return { changes: 1 };
+      return { changes: matchingRows.length };
     }
 
     // Handle SELECT queries
-    const selectMatch = query.match(/SELECT (.+) FROM (\w+)(.*)$/i);
+    const selectMatch = normalizedQuery.match(/SELECT (.+) FROM (\w+)(.*)$/i);
     if (selectMatch) {
       const columns = selectMatch[1]?.trim();
       const tableName = selectMatch[2];
@@ -111,36 +214,14 @@ class TestDatabase {
         return { rows: { _array: [] } };
       }
     
-      let table = [...(this.data.get(tableName) || [])];
-
-      // Handle WHERE clause (simplified)
-      if (whereClause.includes('WHERE')) {
-        if (whereClause.includes('id = ?') && params.length > 0) {
-          table = table.filter(row => row.id === params[0]);
-        } else if (whereClause.includes('userId = ?') && params.length > 0) {
-          table = table.filter(row => row.userId === params[0]);
-        } else if (whereClause.includes('taskId = ?') && params.length > 0) {
-          table = table.filter(row => row.taskId === params[0]);
-        } else if (whereClause.includes('listId = ?') && params.length > 0) {
-          table = table.filter(row => row.listId === params[0]);
-        } else if (whereClause.includes('nextFireTs <= ?') && params.length > 0) {
-          table = table.filter(row => row.nextFireTs <= params[0]);
-        }
-      }
+      let table = this.filterRows(this.data.get(tableName) || [], whereClause, params);
 
       // Handle COUNT queries
       if (columns.includes('COUNT(*)')) {
         return { rows: { _array: [{ count: table.length }] } };
       }
 
-      // Handle ORDER BY (simplified)
-      if (whereClause.includes('ORDER BY')) {
-        if (whereClause.includes('sortOrder ASC')) {
-          table.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-        } else if (whereClause.includes('priority DESC')) {
-          table.sort((a, b) => (b.priority || 0) - (a.priority || 0));
-        }
-      }
+      table = this.sortRows(table, whereClause);
 
       return { rows: { _array: table } };
     }
@@ -217,7 +298,6 @@ export function setupTestDb(): {
 export const createTestList = (userId: ULID, overrides: any = {}) => ({
   userId,
   name: 'Test List',
-  sortOrder: 0,
   ...overrides,
 });
 

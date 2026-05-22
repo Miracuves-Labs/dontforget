@@ -294,6 +294,10 @@ export class SchedulingEngine {
    */
   static validateRRule(rruleString: string): boolean {
     try {
+      if (!rruleString || !rruleString.trim()) {
+        return false;
+      }
+
       RRule.fromString(rruleString);
       return true;
     } catch {
@@ -311,15 +315,66 @@ export class SchedulingEngine {
     count: number = 5
   ): ISODateTime[] {
     try {
-      const rrule = RRule.fromString(rruleString);
-      const startDate = dayjs(whenTs).tz(timezone).toDate();
-      const occurrences = rrule.all((date, i) => i < count && dayjs(date).isAfter(startDate));
-      
-      return occurrences.map(date => toISODateTime(dayjs(date).tz(timezone)));
+      if (!rruleString || !rruleString.trim()) {
+        return [];
+      }
+
+      const isUtcTimezone = timezone.toUpperCase() === 'UTC';
+      const startDate = isUtcTimezone
+        ? dayjs.utc(whenTs).toDate()
+        : this.toFloatingDate(whenTs, timezone);
+      const parsedRule = RRule.fromString(rruleString);
+      const rrule = new RRule({
+        ...parsedRule.origOptions,
+        dtstart: startDate,
+        ...(isUtcTimezone ? { tzid: 'UTC' } : {}),
+      });
+
+      const occurrences = rrule
+        .all((_, i) => i < count + 1)
+        .filter((date) => dayjs.utc(date).isAfter(dayjs.utc(startDate)))
+        .slice(0, count);
+
+      if (isUtcTimezone) {
+        return occurrences.map((date) => toISODateTime(dayjs.utc(date)));
+      }
+
+      return occurrences.map((date) => toISODateTime(this.fromFloatingDate(date, timezone)));
     } catch (error) {
       console.warn('Failed to preview occurrences:', error);
       return [];
     }
+  }
+
+  /**
+   * Convert an absolute timestamp into RRule "floating" date semantics.
+   */
+  private static toFloatingDate(whenTs: ISODateTime, timezone: string): Date {
+    const local = dayjs(whenTs).tz(timezone);
+    return new Date(
+      Date.UTC(
+        local.year(),
+        local.month(),
+        local.date(),
+        local.hour(),
+        local.minute(),
+        local.second(),
+        local.millisecond()
+      )
+    );
+  }
+
+  /**
+   * Convert an RRule floating date back into a real instant for a timezone.
+   */
+  private static fromFloatingDate(date: Date, timezone: string): dayjs.Dayjs {
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    const hour = String(date.getUTCHours()).padStart(2, '0');
+    const minute = String(date.getUTCMinutes()).padStart(2, '0');
+    const second = String(date.getUTCSeconds()).padStart(2, '0');
+    return dayjs.tz(`${year}-${month}-${day}T${hour}:${minute}:${second}`, timezone);
   }
 
   /**

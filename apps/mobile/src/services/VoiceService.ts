@@ -10,7 +10,7 @@
  */
 
 import Voice from '@react-native-voice/voice';
-import { Platform, Alert } from 'react-native';
+import { Platform } from 'react-native';
 import { PERMISSIONS, RESULTS, check, request } from 'react-native-permissions';
 import type { Result } from '@dontforget/shared';
 import { success, error, DatabaseError } from '@dontforget/shared';
@@ -37,9 +37,11 @@ export type VoiceState = 'idle' | 'listening' | 'processing' | 'error';
 
 export class VoiceService {
   private static instance: VoiceService | null = null;
+  private static readonly LISTENING_TIMEOUT_MS = 45_000;
   private state: VoiceState = 'idle';
   private currentTranscript: string = '';
   private isInitialized = false;
+  private listeningTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // Event callbacks
   private onVoiceStart: (() => void) | undefined = undefined;
@@ -179,6 +181,13 @@ export class VoiceService {
       // Check permissions
       const permissions = await this.checkPermissions();
       if (!permissions.canUseVoice) {
+        if (permissions.microphone === 'blocked' || permissions.speechRecognition === 'blocked') {
+          return error(
+            new DatabaseError(
+              'Voice permissions are blocked. Please enable microphone and speech recognition in device settings.',
+            ),
+          );
+        }
         return error(new DatabaseError('Voice permissions not granted'));
       }
 
@@ -194,6 +203,7 @@ export class VoiceService {
 
       this.state = 'listening';
       this.currentTranscript = '';
+      this.startListeningTimeout();
 
       return success(undefined);
     } catch (err) {
@@ -212,6 +222,7 @@ export class VoiceService {
         console.log('🎤 Stopping voice recognition...');
         await Voice.stop();
         this.state = 'processing';
+        this.clearListeningTimeout();
       }
       return success(undefined);
     } catch (err) {
@@ -231,6 +242,7 @@ export class VoiceService {
         await Voice.cancel();
         this.state = 'idle';
         this.currentTranscript = '';
+        this.clearListeningTimeout();
       }
       return success(undefined);
     } catch (err) {
@@ -296,6 +308,8 @@ export class VoiceService {
       this.clearCallbacks();
 
       this.state = 'idle';
+      this.currentTranscript = '';
+      this.clearListeningTimeout();
       this.isInitialized = false;
       
       console.log('🎤 VoiceService destroyed');
@@ -322,6 +336,7 @@ export class VoiceService {
   private handleSpeechStart(): void {
     console.log('🎤 Speech recognition started');
     this.state = 'listening';
+    this.startListeningTimeout();
     this.onVoiceStart?.();
   }
 
@@ -330,6 +345,7 @@ export class VoiceService {
     if (this.state !== 'error') {
       this.state = 'idle';
     }
+    this.clearListeningTimeout();
     this.onVoiceEnd?.();
   }
 
@@ -347,6 +363,7 @@ export class VoiceService {
       };
 
       this.state = 'idle';
+      this.clearListeningTimeout();
       this.onSpeechResults?.(result);
     }
   }
@@ -357,6 +374,7 @@ export class VoiceService {
     
     const errorMessage = this.getErrorMessage(event.error?.code || event.error?.message || 'Unknown error');
     this.onSpeechError?.(errorMessage);
+    this.clearListeningTimeout();
 
     // Reset to idle after error
     setTimeout(() => {
@@ -390,6 +408,23 @@ export class VoiceService {
         return 'Insufficient permissions for speech recognition.';
       default:
         return 'Speech recognition failed. Please try again.';
+    }
+  }
+
+  private startListeningTimeout(): void {
+    this.clearListeningTimeout();
+
+    this.listeningTimeout = setTimeout(() => {
+      if (this.state === 'listening') {
+        void this.stopListening();
+      }
+    }, VoiceService.LISTENING_TIMEOUT_MS);
+  }
+
+  private clearListeningTimeout(): void {
+    if (this.listeningTimeout) {
+      clearTimeout(this.listeningTimeout);
+      this.listeningTimeout = null;
     }
   }
 }

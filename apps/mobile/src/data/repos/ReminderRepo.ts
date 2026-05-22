@@ -18,11 +18,28 @@ import type {
   ULID,
   ISODateTime,
 } from '@dontforget/shared';
-import { now, computeNextFireTs, shouldFireNow } from '@dontforget/shared';
+import { now, computeNextFireTs, shouldFireNow, updateNextFireTs } from '@dontforget/shared';
 import type { Database } from '../database';
 import { databaseManager } from '../database';
 
 export class ReminderRepo {
+  private parseReminderRow(row: Record<string, unknown>): Reminder {
+    return ReminderSchema.parse({
+      ...row,
+      repeatRule: row.repeatRule ?? undefined,
+      geoLat: row.geoLat ?? undefined,
+      geoLng: row.geoLng ?? undefined,
+      radiusM: row.radiusM ?? undefined,
+      lastFiredTs: row.lastFiredTs ?? undefined,
+      shiftedByQuietHours:
+        row.shiftedByQuietHours === null || row.shiftedByQuietHours === undefined
+          ? undefined
+          : Boolean(row.shiftedByQuietHours),
+      lastShiftReason: row.lastShiftReason ?? undefined,
+      notificationId: row.notificationId ?? undefined,
+    });
+  }
+
   private get db(): Database {
     return databaseManager.getDb();
   }
@@ -111,8 +128,11 @@ export class ReminderRepo {
         return existing;
       }
 
-      // Update timestamp
-      const updatedAt = now();
+      // Keep updatedAt monotonic even for same-tick updates in tests/runtime.
+      const currentTimestamp = now();
+      const updatedAt = currentTimestamp === existing.data.updatedAt
+        ? (new Date(Date.parse(currentTimestamp) + 1).toISOString() as ISODateTime)
+        : currentTimestamp;
 
       // Build update query dynamically
       const updates: string[] = [];
@@ -220,7 +240,7 @@ export class ReminderRepo {
         return error(new NotFoundError('Reminder', id));
       }
 
-      const reminder = ReminderSchema.parse(result.rows._array[0]);
+      const reminder = this.parseReminderRow(result.rows._array[0]);
       return success(reminder);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -240,7 +260,7 @@ export class ReminderRepo {
         [taskId]
       );
 
-      const reminders = result.rows._array.map((row: any) => ReminderSchema.parse(row));
+      const reminders = result.rows._array.map((row: any) => this.parseReminderRow(row));
       return success(reminders);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -260,7 +280,7 @@ export class ReminderRepo {
         [type]
       );
 
-      const reminders = result.rows._array.map((row: any) => ReminderSchema.parse(row));
+      const reminders = result.rows._array.map((row: any) => this.parseReminderRow(row));
       return success(reminders);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -283,7 +303,7 @@ export class ReminderRepo {
       );
 
       const reminders = result.rows._array
-        .map((row: any) => ReminderSchema.parse(row))
+        .map((row: any) => this.parseReminderRow(row))
         .filter((reminder: any) => shouldFireNow(reminder.nextFireTs, userTimezone, currentTime));
 
       return success(reminders);
@@ -309,7 +329,7 @@ export class ReminderRepo {
         [currentTime, endTime]
       );
 
-      const reminders = result.rows._array.map((row: any) => ReminderSchema.parse(row));
+      const reminders = result.rows._array.map((row: any) => this.parseReminderRow(row));
       return success(reminders);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -330,13 +350,17 @@ export class ReminderRepo {
       }
 
       const reminder = existing.data;
+      const reminderNextFireTs = Date.parse(reminder.nextFireTs);
+      const rescheduleFrom = Date.parse(firedAt) > reminderNextFireTs
+        ? firedAt
+        : (new Date(reminderNextFireTs + 1).toISOString() as ISODateTime);
       
       // Compute next fire time for recurring reminders
-      const nextFireTs = computeNextFireTs(
+      const nextFireTs = updateNextFireTs(
         reminder.whenTs,
         reminder.repeatRule,
         userTimezone,
-        firedAt
+        rescheduleFrom
       );
 
       return this.update(id, {

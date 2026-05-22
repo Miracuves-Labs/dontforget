@@ -2,25 +2,21 @@ import {
   NotificationActionHandler,
   initializeNotificationActions,
 } from '../NotificationActionHandler';
+import { notificationService } from '../NotificationService';
+import { SnoozeUtilities } from '../SnoozeUtilities';
 
-const mockTaskRepo = {
+var mockTaskRepo = {
   findById: jest.fn(),
   update: jest.fn(),
 };
 
-const mockReminderRepo = {
+var mockReminderRepo = {
   findById: jest.fn(),
   update: jest.fn(),
 };
 
-const mockSchedulingEngine = {
+var mockSchedulingEngine = {
   calculateNextFireTs: jest.fn(),
-};
-
-const mockNotificationService = {
-  cancel: jest.fn(),
-  scheduleLocal: jest.fn(),
-  setBackgroundActionHandler: jest.fn(),
 };
 
 jest.mock('../../data/repos/TaskRepo', () => ({
@@ -35,17 +31,11 @@ jest.mock('../SchedulingEngine', () => ({
   SchedulingEngine: jest.fn(() => mockSchedulingEngine),
 }));
 
-const mockCalculateSnoozeTime = jest.fn();
-
 jest.mock('../SnoozeUtilities', () => {
-  class MockSnoozeUtilities {}
-  (
-    MockSnoozeUtilities as unknown as {
-      calculateSnoozeTime: typeof mockCalculateSnoozeTime;
-    }
-  ).calculateSnoozeTime = mockCalculateSnoozeTime;
   return {
-    SnoozeUtilities: MockSnoozeUtilities,
+    SnoozeUtilities: class MockSnoozeUtilities {
+      static calculateSnoozeTime = jest.fn();
+    },
   };
 });
 
@@ -56,7 +46,11 @@ jest.mock('../NotificationService', () => ({
     LATER_TODAY: 'LATER_TODAY',
     TOMORROW_9AM: 'TOMORROW_9AM',
   },
-  notificationService: mockNotificationService,
+  notificationService: {
+    cancel: jest.fn(),
+    scheduleLocal: jest.fn(),
+    setBackgroundActionHandler: jest.fn(),
+  },
 }));
 
 jest.mock('../../data/SettingsStore', () => ({
@@ -67,6 +61,8 @@ jest.mock('../../data/SettingsStore', () => ({
 
 describe('NotificationActionHandler', () => {
   let handler: NotificationActionHandler;
+  const mockCalculateSnoozeTime = jest.mocked(SnoozeUtilities.calculateSnoozeTime);
+  const mockNotificationService = notificationService as jest.Mocked<typeof notificationService>;
 
   beforeEach(() => {
     jest.clearAllMocks();

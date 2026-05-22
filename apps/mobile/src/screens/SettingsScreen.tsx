@@ -98,6 +98,24 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Views</Text>
+          <TouchableOpacity
+            style={styles.settingItem}
+            onPress={() => navigation.navigate('Calendar')}
+          >
+            <Text style={styles.settingText}>📅 Calendar</Text>
+            <Text style={styles.settingValue}>→</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.settingItem}
+            onPress={() => navigation.navigate('Stats')}
+          >
+            <Text style={styles.settingText}>📊 Statistics</Text>
+            <Text style={styles.settingValue}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Developer</Text>
           <TouchableOpacity 
             style={styles.settingItem}

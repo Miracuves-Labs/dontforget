@@ -1,19 +1,18 @@
+import Purchases from 'react-native-purchases';
 import { SubscriptionService } from '../SubscriptionService';
-
-const mockPurchases = {
-  configure: jest.fn(),
-  setLogLevel: jest.fn(),
-  getOfferings: jest.fn(),
-  purchasePackage: jest.fn(),
-  restorePurchases: jest.fn(),
-  getCustomerInfo: jest.fn(),
-  logIn: jest.fn(),
-  logOut: jest.fn(),
-};
 
 jest.mock('react-native-purchases', () => ({
   __esModule: true,
-  default: mockPurchases,
+  default: {
+    configure: jest.fn(),
+    setLogLevel: jest.fn(),
+    getOfferings: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+    getCustomerInfo: jest.fn(),
+    logIn: jest.fn(),
+    logOut: jest.fn(),
+  },
   LOG_LEVEL: { INFO: 'INFO' },
 }));
 
@@ -23,6 +22,7 @@ jest.mock('react-native', () => ({
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
+  const mockPurchases = Purchases as jest.Mocked<typeof Purchases>;
 
   beforeEach(() => {
     jest.clearAllMocks();

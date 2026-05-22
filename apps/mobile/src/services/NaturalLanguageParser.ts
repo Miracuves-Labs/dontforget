@@ -60,7 +60,11 @@ export class NaturalLanguageParser {
     const recurrencePattern = this.detectRecurrence(cleanInput);
     
     // Parse datetime with chrono
-    const chronoResults = chrono.parse(cleanInput, referenceDate);
+    const referenceOffsetMinutes = dayjs(referenceDate).tz(this.timezone).utcOffset();
+    const chronoResults = chrono.parse(cleanInput, {
+      instant: referenceDate,
+      timezone: referenceOffsetMinutes,
+    });
     let datetime: ISODateTime | undefined;
     let hasReminder = false;
 
@@ -117,19 +121,52 @@ export class NaturalLanguageParser {
    */
   private detectRecurrence(input: string): RecurrencePattern | null {
     // Daily patterns
-    if (/every\s+day|daily/.test(input)) {
-      return { type: 'daily', interval: 1, description: 'Daily' };
+    if (/every\s+day\b|daily/.test(input)) {
+      return { type: 'daily', interval: 1, description: 'daily' };
+    }
+
+    const everyOtherDayMatch = input.match(/every\s+other\s+day/);
+    if (everyOtherDayMatch) {
+      return { type: 'daily', interval: 2, description: 'every other day' };
     }
 
     const everyDaysMatch = input.match(/every\s+(\d+)\s+days?/);
     if (everyDaysMatch && everyDaysMatch[1]) {
       const interval = parseInt(everyDaysMatch[1]);
-      return { type: 'daily', interval, description: `Every ${interval} days` };
+      return { type: 'daily', interval, description: `every ${interval} days` };
+    }
+
+    const everyMonthsMatch = input.match(/every\s+(\d+)\s+months?/);
+    if (everyMonthsMatch && everyMonthsMatch[1]) {
+      const interval = parseInt(everyMonthsMatch[1]);
+      return { type: 'monthly', interval, description: `every ${interval} months` };
+    }
+
+    if (/weekdays?|every\s+weekday/.test(input)) {
+      return {
+        type: 'weekdays',
+        days: ['MO', 'TU', 'WE', 'TH', 'FR'],
+        description: 'weekdays',
+      };
+    }
+
+    const multiWeekdayMatch = input.match(
+      /every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+and\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/
+    );
+    if (multiWeekdayMatch && multiWeekdayMatch[1] && multiWeekdayMatch[2]) {
+      const firstDay = this.dayNameToRRule(multiWeekdayMatch[1]);
+      const secondDay = this.dayNameToRRule(multiWeekdayMatch[2]);
+      return {
+        type: 'weekly',
+        interval: 1,
+        days: [firstDay, secondDay],
+        description: `every ${multiWeekdayMatch[1]} and ${multiWeekdayMatch[2]}`,
+      };
     }
 
     // Weekly patterns
-    if (/every\s+week|weekly/.test(input)) {
-      return { type: 'weekly', interval: 1, description: 'Weekly' };
+    if (/every\s+week\b|weekly/.test(input)) {
+      return { type: 'weekly', interval: 1, description: 'weekly' };
     }
 
     const weekdayMatch = input.match(/every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
@@ -138,33 +175,21 @@ export class NaturalLanguageParser {
         type: 'weekly',
         interval: 1,
         days: [this.dayNameToRRule(weekdayMatch[1])],
-        description: `Every ${weekdayMatch[1]}`,
+        description: `every ${weekdayMatch[1]}`,
       };
     }
 
-    const shortWeekdayMatch = input.match(/every\s+(mon|tue|wed|thu|fri|sat|sun)/);
+    const shortWeekdayMatch = input.match(/every\s+(mon|tue|wed|thu|fri|sat|sun)\b/);
     if (shortWeekdayMatch && shortWeekdayMatch[1]) {
       return {
         type: 'weekly',
         interval: 1,
         days: [this.shortDayToRRule(shortWeekdayMatch[1])],
-        description: `Every ${this.shortDayToLong(shortWeekdayMatch[1])}`,
-      };
-    }
-
-    if (/weekdays?/.test(input)) {
-      return {
-        type: 'weekdays',
-        days: ['MO', 'TU', 'WE', 'TH', 'FR'],
-        description: 'Weekdays',
+        description: `every ${this.shortDayToLong(shortWeekdayMatch[1])}`,
       };
     }
 
     // Monthly patterns
-    if (/every\s+month|monthly/.test(input)) {
-      return { type: 'monthly', interval: 1, description: 'Monthly' };
-    }
-
     const monthDayMatch = input.match(/on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of\s+(?:every\s+)?month)?/);
     if (monthDayMatch && monthDayMatch[1]) {
       const day = parseInt(monthDayMatch[1]);
@@ -172,8 +197,12 @@ export class NaturalLanguageParser {
         type: 'monthly',
         interval: 1,
         monthDay: day,
-        description: `On the ${day}${this.getOrdinalSuffix(day)} of every month`,
+        description: `on the ${day}${this.getOrdinalSuffix(day)} of every month`,
       };
+    }
+
+    if (/every\s+month\b|monthly/.test(input)) {
+      return { type: 'monthly', interval: 1, description: 'monthly' };
     }
 
     // Time-specific patterns
@@ -186,7 +215,7 @@ export class NaturalLanguageParser {
         interval: 1,
         hour,
         minute,
-        description: 'Every night',
+        description: 'every night',
       };
     }
 
@@ -199,7 +228,7 @@ export class NaturalLanguageParser {
         interval: 1,
         hour,
         minute,
-        description: 'Every morning',
+        description: 'every morning',
       };
     }
 
@@ -256,22 +285,30 @@ export class NaturalLanguageParser {
   private extractTitle(input: string, chronoResults: any[], recurrencePattern: RecurrencePattern | null): string {
     let title = input;
 
-    // Remove chrono-detected time phrases
-    if (chronoResults.length > 0) {
-      const timePhrase = chronoResults[0].text;
-      title = title.replace(new RegExp(timePhrase.toLowerCase(), 'g'), '').trim();
-    }
+    // Remove time/date phrases conservatively to preserve semantic adjectives
+    // like "early morning" and "late night" that are part of the title.
+    title = title
+      .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/g, '')
+      .replace(/\bin\s+\d+\s+(?:minutes?|hours?|days?|weeks?|months?)\b/g, '')
+      .replace(/\b(?:today|tomorrow|tonight)\b/g, '')
+      .replace(/\bnext\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, '')
+      .replace(/\bon\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, '')
+      .replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, '')
+      .trim();
 
     // Remove recurrence phrases
     if (recurrencePattern) {
       const recurrencePatterns = [
         /every\s+day|daily/g,
         /every\s+\d+\s+days?/g,
-        /every\s+week|weekly/g,
+        /every\s+week\b|weekly/g,
         /every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/g,
+        /every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+and\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/g,
         /every\s+(mon|tue|wed|thu|fri|sat|sun)/g,
-        /weekdays?/g,
-        /every\s+month|monthly/g,
+        /weekdays?|every\s+weekday/g,
+        /every\s+month/g,
+        /every\s+\d+\s+months?/g,
+        /every\s+other\s+day/g,
         /on\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?(?:\s+of\s+(?:every\s+)?month)?/g,
         /every\s+night(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?/g,
         /every\s+morning(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?/g,
@@ -300,7 +337,7 @@ export class NaturalLanguageParser {
     if (/urgent|asap|important|critical|high/i.test(input)) {
       return 2; // High priority
     }
-    if (/low\s+priority|optional|when\s+possible/i.test(input)) {
+    if (/low\s+priority|optional|when\s+possible|minor/i.test(input)) {
       return 0; // Low priority  
     }
     return 1; // Normal priority
@@ -340,8 +377,9 @@ export class NaturalLanguageParser {
   private getFrequency(type: string): number {
     switch (type) {
       case 'daily':
-      case 'weekdays':
         return RRule.DAILY;
+      case 'weekdays':
+        return RRule.WEEKLY;
       case 'weekly':
         return RRule.WEEKLY;
       case 'monthly':

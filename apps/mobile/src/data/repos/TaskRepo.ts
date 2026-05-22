@@ -22,6 +22,18 @@ import type { Database } from '../database';
 import { databaseManager } from '../database';
 
 export class TaskRepo {
+  private parseTaskRow(row: Record<string, unknown>): Task {
+    return TaskSchema.parse({
+      ...row,
+      listId: row.listId ?? undefined,
+      parentId: row.parentId ?? undefined,
+      notes: row.notes ?? undefined,
+      duration: row.duration ?? undefined,
+      urls: row.urls ?? undefined,
+      tagIds: row.tagIds ?? undefined,
+    });
+  }
+
   private get db(): Database {
     return databaseManager.getDb();
   }
@@ -155,7 +167,7 @@ export class TaskRepo {
         return error(new NotFoundError('Task', id));
       }
 
-      const task = TaskSchema.parse(result.rows._array[0]);
+      const task = this.parseTaskRow(result.rows._array[0]);
       return success(task);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -175,7 +187,7 @@ export class TaskRepo {
         [userId]
       );
 
-      const tasks = result.rows._array.map((row: any) => TaskSchema.parse(row));
+      const tasks = result.rows._array.map((row: any) => this.parseTaskRow(row));
       return success(tasks);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -195,7 +207,7 @@ export class TaskRepo {
         [listId]
       );
 
-      const tasks = result.rows._array.map((row: any) => TaskSchema.parse(row));
+      const tasks = result.rows._array.map((row: any) => this.parseTaskRow(row));
       return success(tasks);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -215,7 +227,7 @@ export class TaskRepo {
         [userId, status]
       );
 
-      const tasks = result.rows._array.map((row: any) => TaskSchema.parse(row));
+      const tasks = result.rows._array.map((row: any) => this.parseTaskRow(row));
       return success(tasks);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -310,7 +322,7 @@ export class TaskRepo {
         [userId]
       );
 
-      const tasks = result.rows._array.map((row: any) => TaskSchema.parse(row));
+      const tasks = result.rows._array.map((row: any) => this.parseTaskRow(row));
       return success(tasks);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {

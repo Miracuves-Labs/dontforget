@@ -24,6 +24,7 @@ model User {
   // Relationships
   lists   List[]
   devices Device[]
+  tags    Tag[]
 
   @@map("users")
 }
@@ -33,6 +34,9 @@ model List {
   userId      String
   name        String
   description String?
+  color       String?
+  emoji       String?
+  sortOrder   Float    @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   isDeleted   Boolean  @default(false)
@@ -49,20 +53,29 @@ model List {
 model Task {
   id          String    @id @default(cuid())
   listId      String
+  parentId    String?
   content     String
   notes       String?
   completed   Boolean   @default(false)
   completedAt DateTime?
   dueDate     DateTime?
   priority    Int?
+  sortOrder   Float     @default(0)
+  duration    Int?
+  urls        String[]  @default([])
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   isDeleted   Boolean   @default(false)
 
   // Relationships
   list      List       @relation(fields: [listId], references: [id], onDelete: Cascade)
+  parent    Task?      @relation("TaskSubtasks", fields: [parentId], references: [id])
+  subtasks  Task[]     @relation("TaskSubtasks")
   reminders Reminder[]
+  tags      TaskTag[]
 
+  @@index([listId])
+  @@index([parentId])
   @@map("tasks")
 }
 
@@ -89,6 +102,8 @@ model Reminder {
 model Device {
   id         String   @id @default(cuid())
   userId     String
+  platform   String?
+  pushToken  String?
   lastSyncAt DateTime @default(now())
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -132,4 +147,33 @@ model Attachment {
   list List @relation(fields: [listId], references: [id], onDelete: Cascade)
 
   @@map("attachments")
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  color     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relationships
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks TaskTag[]
+
+  @@unique([userId, name])
+  @@map("tags")
+}
+
+model TaskTag {
+  taskId    String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  // Relationships
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@map("task_tags")
 }

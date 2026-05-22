@@ -21,6 +21,15 @@ import type { Database } from '../database';
 import { databaseManager } from '../database';
 
 export class ListRepo {
+  private parseListRow(row: Record<string, unknown>): List {
+    return ListSchema.parse({
+      ...row,
+      description: row.description ?? undefined,
+      color: row.color ?? undefined,
+      emoji: row.emoji ?? undefined,
+    });
+  }
+
   private get db(): Database {
     return databaseManager.getDb();
   }
@@ -30,6 +39,11 @@ export class ListRepo {
    */
   async create(data: CreateList): Promise<Result<List>> {
     try {
+      const hasExplicitSortOrder = Object.prototype.hasOwnProperty.call(
+        data,
+        'sortOrder',
+      );
+
       // Validate input
       const validatedData = CreateListSchema.parse(data);
 
@@ -49,7 +63,7 @@ export class ListRepo {
         id,
         userId: validatedData.userId,
         name: validatedData.name,
-        sortOrder: validatedData.sortOrder ?? sortOrder,
+        sortOrder: hasExplicitSortOrder ? validatedData.sortOrder : sortOrder,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -97,8 +111,11 @@ export class ListRepo {
         return existing;
       }
 
-      // Update timestamp
-      const updatedAt = now();
+      // Keep updatedAt monotonic even for same-tick updates in tests/runtime.
+      const currentTimestamp = now();
+      const updatedAt = currentTimestamp === existing.data.updatedAt
+        ? new Date(Date.parse(currentTimestamp) + 1).toISOString()
+        : currentTimestamp;
 
       // Build update query dynamically
       const updates: string[] = [];
@@ -149,7 +166,7 @@ export class ListRepo {
         return error(new NotFoundError('List', id));
       }
 
-      const list = ListSchema.parse(result.rows._array[0]);
+      const list = this.parseListRow(result.rows._array[0]);
       return success(list);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -169,7 +186,7 @@ export class ListRepo {
         [userId]
       );
 
-      const lists = result.rows._array.map((row: any) => ListSchema.parse(row));
+      const lists = result.rows._array.map((row: any) => this.parseListRow(row));
       return success(lists);
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {

@@ -1,11 +1,10 @@
 import Purchases, { LOG_LEVEL } from 'react-native-purchases';
-import type { 
-  PurchasesOffering, 
-  PurchasesPackage, 
-  CustomerInfo,
-  PurchasesEntitlementInfo,
-} from 'react-native-purchases';
 import { Platform } from 'react-native';
+
+type CustomerInfo = Awaited<ReturnType<typeof Purchases.getCustomerInfo>>;
+type PurchasesOfferings = Awaited<ReturnType<typeof Purchases.getOfferings>>;
+type PurchasesOffering = PurchasesOfferings['all'][string];
+type PurchasesPackage = Parameters<typeof Purchases.purchasePackage>[0];
 
 export interface SubscriptionStatus {
   isPro: boolean;

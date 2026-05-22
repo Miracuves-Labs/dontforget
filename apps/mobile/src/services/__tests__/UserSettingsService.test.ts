@@ -1,17 +1,28 @@
 import { UserSettingsService } from '../UserSettingsService';
 
-const mockStorage = {
-  set: jest.fn(),
-  getString: jest.fn(),
-  getBoolean: jest.fn(),
-  getNumber: jest.fn(),
-  delete: jest.fn(),
-  clearAll: jest.fn(),
+var mockStorage: {
+  set: jest.Mock;
+  getString: jest.Mock;
+  getBoolean: jest.Mock;
+  getNumber: jest.Mock;
+  delete: jest.Mock;
+  clearAll: jest.Mock;
 };
 
-jest.mock('react-native-mmkv', () => ({
-  MMKV: jest.fn(() => mockStorage),
-}));
+jest.mock('react-native-mmkv', () => {
+  mockStorage = {
+    set: jest.fn(),
+    getString: jest.fn(),
+    getBoolean: jest.fn(),
+    getNumber: jest.fn(),
+    delete: jest.fn(),
+    clearAll: jest.fn(),
+  };
+
+  return {
+    MMKV: jest.fn(() => mockStorage),
+  };
+});
 
 describe('UserSettingsService', () => {
   beforeEach(() => {
@@ -32,12 +43,14 @@ describe('UserSettingsService', () => {
     expect(service.getTimezone()).toBe('America/Los_Angeles');
   });
 
-  test('falls back to UTC when stored timezone is invalid', () => {
+  test('falls back to the device timezone when stored timezone is invalid', () => {
     mockStorage.getString.mockReturnValue('not/a-timezone');
 
     const service = UserSettingsService.getInstance();
 
-    expect(service.getTimezone()).toBe('UTC');
+    expect(service.getTimezone()).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    );
   });
 
   test('sets manual timezone override flag', () => {

@@ -53,7 +53,6 @@ export class TaskCreationService {
   private taskRepo: TaskRepo;
   private reminderRepo: ReminderRepo;
   private listRepo: ListRepo;
-  private parser: NaturalLanguageParser;
   private schedulingEngine: SchedulingEngine;
   private notificationSchedulingService: NotificationSchedulingService | undefined;
 
@@ -67,7 +66,6 @@ export class TaskCreationService {
     this.taskRepo = taskRepo;
     this.reminderRepo = reminderRepo;
     this.listRepo = listRepo;
-    this.parser = new NaturalLanguageParser();
     this.schedulingEngine = schedulingEngine;
     this.notificationSchedulingService = notificationSchedulingService;
   }
@@ -82,7 +80,7 @@ export class TaskCreationService {
   ): Promise<TaskCreationResult> {
     try {
       // Step 1: Parse the natural language input
-      const parsedData = this.parser.parse(input, options.timezone);
+      const parsedData = this.createParser(options.timezone).parse(input, options.currentTime);
 
       // Step 2: Get or create the default list
       const listResult = await this.getDefaultList(options.defaultListId, options.userId);
@@ -153,7 +151,7 @@ export class TaskCreationService {
    * Parse input without creating anything (for preview/validation)
    */
   parseInput(input: string, timezone: string): ParsedTask {
-    return this.parser.parse(input, timezone);
+    return this.createParser(timezone).parse(input);
   }
 
   /**
@@ -179,7 +177,7 @@ export class TaskCreationService {
     error?: string;
   }> {
     try {
-      const parsedData = this.parser.parse(input, timezone);
+      const parsedData = this.createParser(timezone).parse(input);
 
       const preview: {
         task: {
@@ -264,6 +262,10 @@ export class TaskCreationService {
     };
 
     return this.listRepo.create(newList);
+  }
+
+  private createParser(timezone: string): NaturalLanguageParser {
+    return new NaturalLanguageParser(timezone);
   }
 
   /**

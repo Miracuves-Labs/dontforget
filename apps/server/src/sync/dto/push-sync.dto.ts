@@ -12,6 +12,18 @@ export class SyncListDto {
   @IsString()
   description?: string;
 
+  @IsOptional()
+  @IsString()
+  color?: string;
+
+  @IsOptional()
+  @IsString()
+  emoji?: string;
+
+  @IsOptional()
+  @IsNumber()
+  sortOrder?: number;
+
   @IsDateString()
   createdAt!: string;
 
@@ -28,6 +40,10 @@ export class SyncTaskDto {
 
   @IsString()
   listId!: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string;
 
   @IsString()
   content!: string;
@@ -50,6 +66,24 @@ export class SyncTaskDto {
   @IsOptional()
   @IsNumber()
   priority?: number;
+
+  @IsOptional()
+  @IsNumber()
+  sortOrder?: number;
+
+  @IsOptional()
+  @IsNumber()
+  duration?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  urls?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tagIds?: string[];
 
   @IsDateString()
   createdAt!: string;
@@ -108,6 +142,14 @@ export class SyncReminderDto {
 export class PushSyncDto {
   @IsString()
   deviceId!: string;
+
+  @IsOptional()
+  @IsString()
+  platform?: string;
+
+  @IsOptional()
+  @IsString()
+  pushToken?: string;
 
   @IsArray()
   @ValidateNested({ each: true })

@@ -252,7 +252,7 @@ describe('SchedulingEngine', () => {
       );
       
       expect(occurrences).toHaveLength(3);
-      expect(dayjs(occurrences[0]).hour()).toBe(8);
+      expect(dayjs(occurrences[0]).tz('UTC').hour()).toBe(8);
     });
 
     test('should calculate next weekly occurrence', () => {
@@ -315,8 +315,8 @@ describe('SchedulingEngine', () => {
       });
     });
 
-    test('should handle UTC to local timezone conversion', () => {
-      const rrule = 'FREQ=DAILY;BYHOUR=12;BYMINUTE=0'; // Noon UTC
+    test('should handle local timezone recurrence conversion', () => {
+      const rrule = 'FREQ=DAILY;BYHOUR=12;BYMINUTE=0'; // Noon America/New_York local
       const utcTime = toISODateTime(dayjs('2024-01-15T08:00:00').tz('UTC'));
       
       const occurrences = SchedulingEngine.previewOccurrences(
@@ -332,9 +332,9 @@ describe('SchedulingEngine', () => {
         const nyTime = dayjs(occurrence).tz('America/New_York');
         const utcTime = dayjs(occurrence).tz('UTC');
         
-        // Should be 12:00 UTC = 7:00 EST
-        expect(utcTime.hour()).toBe(12);
-        expect(nyTime.hour()).toBe(7);
+        // Should be 12:00 EST = 17:00 UTC
+        expect(utcTime.hour()).toBe(17);
+        expect(nyTime.hour()).toBe(12);
       });
     });
   });

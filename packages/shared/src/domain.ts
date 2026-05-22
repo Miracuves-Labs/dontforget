@@ -61,7 +61,10 @@ export const ListSchema = z.object({
   id: ULIDSchema,
   userId: ULIDSchema,
   name: z.string().min(1).max(200),
-  sortOrder: z.number().int().min(0),
+  description: z.string().optional(),
+  color: z.string().optional(),
+  emoji: z.string().optional(),
+  sortOrder: z.number().default(0),
   createdAt: ISODateTimeSchema,
   updatedAt: ISODateTimeSchema,
 });
@@ -74,10 +77,15 @@ export const TaskSchema = z.object({
   id: ULIDSchema,
   userId: ULIDSchema,
   listId: ULIDSchema.optional(),
+  parentId: ULIDSchema.optional(),
   title: z.string().min(1).max(500),
   notes: z.string().max(2000).optional(),
   status: TaskStatusSchema,
   priority: TaskPrioritySchema,
+  sortOrder: z.number().default(0),
+  duration: z.number().int().optional(),
+  urls: z.array(z.string().url()).optional(),
+  tagIds: z.array(z.string()).optional(),
   createdAt: ISODateTimeSchema,
   updatedAt: ISODateTimeSchema,
 });
@@ -111,11 +119,24 @@ export type Reminder = z.infer<typeof ReminderSchema>;
 export const DeviceSchema = z.object({
   id: ULIDSchema,
   userId: ULIDSchema,
-  platform: DevicePlatformSchema,
+  platform: DevicePlatformSchema.optional(),
   pushToken: z.string().optional(),
   lastSeenAt: ISODateTimeSchema,
 });
 export type Device = z.infer<typeof DeviceSchema>;
+
+/**
+ * Tag Entity
+ */
+export const TagSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  name: z.string().min(1).max(50),
+  color: z.string().optional(),
+  createdAt: ISODateTimeSchema,
+  updatedAt: ISODateTimeSchema,
+});
+export type Tag = z.infer<typeof TagSchema>;
 
 /**
  * Create schemas (without timestamps)
@@ -123,10 +144,29 @@ export type Device = z.infer<typeof DeviceSchema>;
 export const CreateUserSchema = UserSchema.omit({ createdAt: true });
 export type CreateUser = z.infer<typeof CreateUserSchema>;
 
-export const CreateListSchema = ListSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const CreateListSchema = z.object({
+  userId: ULIDSchema,
+  name: z.string().min(1).max(200),
+  description: z.string().optional(),
+  color: z.string().optional(),
+  emoji: z.string().optional(),
+  sortOrder: z.number().optional(),
+});
 export type CreateList = z.infer<typeof CreateListSchema>;
 
-export const CreateTaskSchema = TaskSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const CreateTaskSchema = z.object({
+  userId: ULIDSchema,
+  listId: ULIDSchema.optional(),
+  parentId: ULIDSchema.optional(),
+  title: z.string().min(1).max(500),
+  notes: z.string().max(2000).optional(),
+  status: TaskStatusSchema,
+  priority: TaskPrioritySchema,
+  sortOrder: z.number().optional(),
+  duration: z.number().int().optional(),
+  urls: z.array(z.string().url()).optional(),
+  tagIds: z.array(z.string()).optional(),
+});
 export type CreateTask = z.infer<typeof CreateTaskSchema>;
 
 export const CreateReminderSchema = ReminderSchema.omit({ id: true, createdAt: true, updatedAt: true });

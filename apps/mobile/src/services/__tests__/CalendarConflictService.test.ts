@@ -1,18 +1,19 @@
 import { CalendarConflictService } from '../CalendarConflictService';
-
-const mockCalendarService = {
-  isTimeConflicting: jest.fn(),
-  getProviders: jest.fn(),
-  getBusyTimeSlots: jest.fn(),
-};
+import { calendarService } from '../CalendarService';
+import dayjs from 'dayjs';
 
 jest.mock('../CalendarService', () => ({
-  calendarService: mockCalendarService,
+  calendarService: {
+    isTimeConflicting: jest.fn(),
+    getProviders: jest.fn(),
+    getBusyTimeSlots: jest.fn(),
+  },
 }));
 
 describe('CalendarConflictService', () => {
   const timezone = 'America/New_York';
   const baseTime = '2026-03-07T14:00:00.000Z';
+  const mockCalendarService = calendarService as jest.Mocked<typeof calendarService>;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -73,7 +74,13 @@ describe('CalendarConflictService', () => {
         success: true,
         data: {
           hasConflict: true,
-          conflictingEvents: [{ title: 'Standup' }],
+          conflictingEvents: [{
+            id: 'evt_1',
+            title: 'Standup',
+            startTime: '2026-03-07T14:00:00.000Z',
+            endTime: '2026-03-07T14:30:00.000Z',
+            isAllDay: false,
+          }],
           suggestedTimes: [],
         },
       })
@@ -117,8 +124,8 @@ describe('CalendarConflictService', () => {
 
   test('reports calendar integration availability from connected providers', async () => {
     mockCalendarService.getProviders.mockResolvedValue([
-      { id: 'google', isConnected: false },
-      { id: 'microsoft', isConnected: true },
+      { id: 'google', name: 'Google Calendar', isConnected: false },
+      { id: 'microsoft', name: 'Microsoft Calendar', isConnected: true },
     ]);
 
     const service = CalendarConflictService.getInstance();
@@ -128,12 +135,16 @@ describe('CalendarConflictService', () => {
   });
 
   test('returns busy summary for next 24h window', async () => {
+    const nextBusyStart = dayjs().add(1, 'hour').toISOString();
+    const nextBusyEnd = dayjs().add(2, 'hour').toISOString();
+
     mockCalendarService.getBusyTimeSlots.mockResolvedValue({
       success: true,
       data: [
         {
-          startTime: '2099-01-01T10:00:00.000Z',
-          endTime: '2099-01-01T11:00:00.000Z',
+          startTime: nextBusyStart,
+          endTime: nextBusyEnd,
+          source: 'google',
         },
       ],
     });
@@ -144,7 +155,7 @@ describe('CalendarConflictService', () => {
     expect(summary.success).toBe(true);
     if (summary.success) {
       expect(summary.data.busyPeriods).toBe(1);
-      expect(summary.data.nextBusyTime).toBe('2099-01-01T10:00:00.000Z');
+      expect(summary.data.nextBusyTime).toBe(nextBusyStart);
     }
   });
 });

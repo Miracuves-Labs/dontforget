@@ -7,7 +7,7 @@ export interface Database {
 
 export class DatabaseManager {
   private db: Database | null = null;
-  private mmkv: MMKV;
+  private mmkv;
   private readonly dbName = 'dontforget.db';
 
   constructor() {
