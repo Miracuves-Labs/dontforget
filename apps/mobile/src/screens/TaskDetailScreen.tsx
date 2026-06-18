@@ -32,7 +32,7 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import calendar from 'dayjs/plugin/calendar';
-import type { Task, Reminder, CreateReminder, ULID } from '@dontforget/shared';
+import type { Task, Reminder, CreateReminder } from '@dontforget/shared';
 import { ServiceManager } from '../services/ServiceManager';
 import { SnoozeUtilities } from '../services/SnoozeUtilities';
 import { SyncService } from '../services/SyncService';
@@ -104,7 +104,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       setLoading(true);
       setLoadError(null);
 
-      const taskResult = await taskRepo.findById(taskId as ULID);
+      const taskResult = await taskRepo.findById(taskId);
       if (!taskResult.success) {
         setLoadError(`Failed to load task: ${taskResult.error.message}`);
         setLoading(false);
@@ -116,17 +116,18 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       setEditTitle(loadedTask.title);
       setEditNotes(loadedTask.notes ?? '');
       setEditPriority((loadedTask.priority ?? 1) as 0 | 1 | 2);
-      setEditDuration(loadedTask.duration != null ? String(loadedTask.duration) : '');
+      setEditDuration(loadedTask.duration !== undefined ? String(loadedTask.duration) : '');
 
       // Load full Tag objects for the task's stored tagIds.
       if (loadedTask.tagIds && loadedTask.tagIds.length > 0) {
         const allTags = await TagStore.getAll();
-        setTaskTags(allTags.filter((t) => loadedTask.tagIds!.includes(t.id)));
+        const tagIds = loadedTask.tagIds;
+        setTaskTags(allTags.filter((t) => tagIds.includes(t.id)));
       } else {
         setTaskTags([]);
       }
 
-      const remindersResult = await reminderRepo.findByTask(taskId as ULID);
+      const remindersResult = await reminderRepo.findByTask(taskId);
       if (remindersResult.success) {
         setReminders(remindersResult.data);
       }
@@ -147,7 +148,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [taskId]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   // ── Background sync helper ─────────────────────────────────────────────────
@@ -166,7 +167,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // ── Save task edits ────────────────────────────────────────────────────────
   const handleSave = useCallback(async () => {
-    if (!task) return;
+    if (!task) {return;}
     if (!editTitle.trim()) {
       Alert.alert('Validation', 'Title cannot be empty.');
       return;
@@ -201,22 +202,24 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // ── Mark done ──────────────────────────────────────────────────────────────
   const handleMarkDone = useCallback(async () => {
-    if (!task) return;
+    if (!task) {return;}
     Alert.alert('Mark Done', 'Mark this task as complete?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Mark Done',
-        onPress: async () => {
-          try {
-            const result = await taskRepo.update(task.id, { status: 'done' });
-            if (!result.success) throw new Error(result.error.message);
-            for (const r of reminders) {
-              await notificationSchedulingService.onReminderDeleted(r);
+        onPress: () => {
+          void (async () => {
+            try {
+              const result = await taskRepo.update(task.id, { status: 'done' });
+              if (!result.success) {throw new Error(result.error.message);}
+              for (const r of reminders) {
+                await notificationSchedulingService.onReminderDeleted(r);
+              }
+              navigation.goBack();
+            } catch (err) {
+              Alert.alert('Error', `Failed: ${err instanceof Error ? err.message : 'Unknown'}`);
             }
-            navigation.goBack();
-          } catch (err) {
-            Alert.alert('Error', `Failed: ${err instanceof Error ? err.message : 'Unknown'}`);
-          }
+          })();
         },
       },
     ]);
@@ -224,30 +227,32 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // ── Delete task ────────────────────────────────────────────────────────────
   const handleDeleteTask = useCallback(async () => {
-    if (!task) return;
+    if (!task) {return;}
     Alert.alert('Delete Task', 'This will permanently remove the task and all its reminders.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: async () => {
-          try {
-            for (const r of reminders) {
-              await notificationSchedulingService.onReminderDeleted(r).catch(() => undefined);
+        onPress: () => {
+          void (async () => {
+            try {
+              for (const r of reminders) {
+                await notificationSchedulingService.onReminderDeleted(r).catch(() => undefined);
+              }
+              const result = await taskRepo.delete(task.id);
+              if (!result.success) {throw new Error(result.error.message);}
+              SyncService.getInstance()
+                .pushSync({
+                  lists: [],
+                  tasks: [{ ...(task as unknown as Record<string, unknown>), isDeleted: true }],
+                  reminders: [],
+                })
+                .catch(() => undefined);
+              navigation.goBack();
+            } catch (err) {
+              Alert.alert('Error', `Failed to delete: ${err instanceof Error ? err.message : 'Unknown'}`);
             }
-            const result = await taskRepo.delete(task.id);
-            if (!result.success) throw new Error(result.error.message);
-            SyncService.getInstance()
-              .pushSync({
-                lists: [],
-                tasks: [{ ...(task as unknown as Record<string, unknown>), isDeleted: true }],
-                reminders: [],
-              })
-              .catch(() => undefined);
-            navigation.goBack();
-          } catch (err) {
-            Alert.alert('Error', `Failed to delete: ${err instanceof Error ? err.message : 'Unknown'}`);
-          }
+          })();
         },
       },
     ]);
@@ -292,7 +297,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
           { nextFireTs: newFireTs },
           userTimezone,
         );
-        if (!updateResult.success) throw new Error(updateResult.error.message);
+        if (!updateResult.success) {throw new Error(updateResult.error.message);}
 
         await notificationSchedulingService.onReminderUpdated(
           activeReminder,
@@ -326,7 +331,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // ── Add subtask ────────────────────────────────────────────────────────────
   const handleAddSubtask = useCallback(async () => {
-    if (!task || !newSubtaskTitle.trim()) return;
+    if (!task || !newSubtaskTitle.trim()) {return;}
     try {
       setAddingSubtask(true);
       const createResult = await taskRepo.create({
@@ -338,7 +343,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         priority: 1,
         sortOrder: subtasks.length,
       });
-      if (!createResult.success) throw new Error(createResult.error.message);
+      if (!createResult.success) {throw new Error(createResult.error.message);}
       setSubtasks((prev) => [...prev, createResult.data]);
       setNewSubtaskTitle('');
     } catch (err) {
@@ -356,15 +361,17 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await notificationSchedulingService.onReminderDeleted(reminder);
-              const result = await reminderRepo.delete(reminder.id);
-              if (!result.success) throw new Error(result.error.message);
-              setReminders((prev) => prev.filter((r) => r.id !== reminder.id));
-            } catch (err) {
-              Alert.alert('Error', `Failed to delete reminder: ${err instanceof Error ? err.message : 'Unknown'}`);
-            }
+          onPress: () => {
+            void (async () => {
+              try {
+                await notificationSchedulingService.onReminderDeleted(reminder);
+                const result = await reminderRepo.delete(reminder.id);
+                if (!result.success) {throw new Error(result.error.message);}
+                setReminders((prev) => prev.filter((r) => r.id !== reminder.id));
+              } catch (err) {
+                Alert.alert('Error', `Failed to delete reminder: ${err instanceof Error ? err.message : 'Unknown'}`);
+              }
+            })();
           },
         },
       ]);
@@ -374,7 +381,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // ── Add reminder ───────────────────────────────────────────────────────────
   const handleAddReminder = useCallback(async () => {
-    if (!task) return;
+    if (!task) {return;}
 
     const dateTrimmed = reminderDate.trim();
     const timeTrimmed = reminderTime.trim();
@@ -402,7 +409,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       };
 
       const createResult = await reminderRepo.create(newReminder, userTimezone);
-      if (!createResult.success) throw new Error(createResult.error.message);
+      if (!createResult.success) {throw new Error(createResult.error.message);}
 
       const created = createResult.data;
       await notificationSchedulingService.onReminderCreated(created, { timezone: userTimezone });
@@ -421,7 +428,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   // ── Update tag assignments ─────────────────────────────────────────────────
   const handleTagsConfirmed = useCallback(
     async (newTags: Tag[]) => {
-      if (!task) return;
+      if (!task) {return;}
       setShowTagSelector(false);
       setTaskTags(newTags);
       try {
@@ -441,7 +448,7 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const handleRemoveTag = useCallback(
     async (tagId: string) => {
-      if (!task) return;
+      if (!task) {return;}
       const newTags = taskTags.filter((t) => t.id !== tagId);
       setTaskTags(newTags);
       try {
@@ -834,207 +841,207 @@ export const TaskDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#f9fafb' },
+  container: { backgroundColor: '#f9fafb', flex: 1 },
   scrollView: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
-  centerContent: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  centerContent: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24 },
 
   // Header
   header: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 16,
   },
   backButton: { padding: 8 },
-  backButtonText: { fontSize: 16, color: '#3b82f6' },
+  backButtonText: { color: '#3b82f6', fontSize: 16 },
   saveButton: {
+    alignItems: 'center',
     backgroundColor: '#3b82f6',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
     borderRadius: 8,
     minWidth: 60,
-    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   saveButtonDisabled: { backgroundColor: '#93c5fd' },
-  saveButtonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  saveButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
 
   // Sections
   section: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    padding: 14,
+    elevation: 1,
     marginBottom: 12,
+    padding: 14,
     shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
   },
   sectionHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#1f2937', marginBottom: 8 },
+  sectionTitle: { color: '#1f2937', fontSize: 15, fontWeight: '700', marginBottom: 8 },
   fieldLabel: {
+    color: '#6b7280',
     fontSize: 12,
     fontWeight: '600',
-    color: '#6b7280',
-    textTransform: 'uppercase',
     marginBottom: 6,
+    textTransform: 'uppercase',
   },
 
   // Title input
   titleInput: {
+    borderBottomColor: '#e5e7eb',
+    borderBottomWidth: 1,
+    color: '#111827',
     fontSize: 18,
     fontWeight: '600',
-    color: '#111827',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-    paddingBottom: 6,
     minHeight: 36,
+    paddingBottom: 6,
   },
 
   // Notes input
   notesInput: {
-    fontSize: 15,
-    color: '#374151',
-    borderWidth: 1,
     borderColor: '#e5e7eb',
     borderRadius: 8,
-    padding: 10,
+    borderWidth: 1,
+    color: '#374151',
+    fontSize: 15,
     minHeight: 80,
+    padding: 10,
   },
 
   // Priority
   priorityRow: { flexDirection: 'row', gap: 8 },
   priorityButton: {
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
+    borderColor: '#e5e7eb',
+    borderRadius: 8,
+    borderWidth: 1.5,
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#e5e7eb',
-    backgroundColor: '#f9fafb',
   },
-  priorityButtonText: { fontSize: 14, fontWeight: '600', color: '#374151' },
+  priorityButtonText: { color: '#374151', fontSize: 14, fontWeight: '600' },
   priorityButtonTextActive: { color: '#fff' },
 
   // Duration
   durationInput: {
-    borderWidth: 1,
     borderColor: '#e5e7eb',
     borderRadius: 8,
-    padding: 10,
-    fontSize: 15,
+    borderWidth: 1,
     color: '#111827',
+    fontSize: 15,
+    padding: 10,
     width: 120,
   },
-  durationHint: { marginTop: 4, fontSize: 12, color: '#6b7280' },
+  durationHint: { color: '#6b7280', fontSize: 12, marginTop: 4 },
 
   // Subtasks
-  subtaskRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
+  subtaskRow: { alignItems: 'center', flexDirection: 'row', paddingVertical: 6 },
   subtaskCheckbox: { marginRight: 10 },
   subtaskCheckboxText: { fontSize: 18 },
-  subtaskTitle: { fontSize: 15, color: '#374151', flex: 1 },
-  subtaskTitleDone: { textDecorationLine: 'line-through', color: '#9ca3af' },
-  addSubtaskRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 },
+  subtaskTitle: { color: '#374151', flex: 1, fontSize: 15 },
+  subtaskTitleDone: { color: '#9ca3af', textDecorationLine: 'line-through' },
+  addSubtaskRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 8 },
   addSubtaskInput: {
-    flex: 1,
-    borderWidth: 1,
     borderColor: '#e5e7eb',
     borderRadius: 8,
-    padding: 8,
-    fontSize: 14,
+    borderWidth: 1,
     color: '#111827',
+    flex: 1,
+    fontSize: 14,
+    padding: 8,
   },
   addSubtaskButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: '#eff6ff',
     alignItems: 'center',
+    backgroundColor: '#eff6ff',
+    borderRadius: 8,
+    height: 36,
     justifyContent: 'center',
+    width: 36,
   },
   addSubtaskButtonDisabled: { opacity: 0.5 },
-  addSubtaskButtonText: { fontSize: 18, color: '#3b82f6', fontWeight: '700' },
+  addSubtaskButtonText: { color: '#3b82f6', fontSize: 18, fontWeight: '700' },
 
   // Reminders
   reminderRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    paddingVertical: 8,
   },
-  reminderInfo: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  reminderInfo: { alignItems: 'center', flex: 1, flexDirection: 'row' },
   reminderIcon: { fontSize: 16, marginRight: 8 },
-  reminderText: { fontSize: 14, color: '#374151', flex: 1 },
+  reminderText: { color: '#374151', flex: 1, fontSize: 14 },
   deleteReminderButton: { padding: 6 },
-  deleteReminderButtonText: { fontSize: 14, color: '#ef4444' },
+  deleteReminderButtonText: { color: '#ef4444', fontSize: 14 },
   addReminderButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
     backgroundColor: '#eff6ff',
     borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  addReminderButtonText: { fontSize: 14, color: '#3b82f6', fontWeight: '600' },
-  emptyText: { fontSize: 14, color: '#9ca3af', fontStyle: 'italic' },
+  addReminderButtonText: { color: '#3b82f6', fontSize: 14, fontWeight: '600' },
+  emptyText: { color: '#9ca3af', fontSize: 14, fontStyle: 'italic' },
 
   // Snooze
-  snoozeRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  snoozeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   snoozeButton: {
+    alignItems: 'center',
+    backgroundColor: '#1f2937',
+    borderRadius: 8,
     flex: 1,
     minWidth: 90,
-    paddingVertical: 10,
     paddingHorizontal: 8,
-    borderRadius: 8,
-    backgroundColor: '#1f2937',
-    alignItems: 'center',
+    paddingVertical: 10,
   },
   snoozeButtonActive: { backgroundColor: '#374151' },
   snoozeButtonText: { color: '#fff', fontSize: 13, fontWeight: '500' },
 
   // Meta
-  metaText: { fontSize: 12, color: '#9ca3af', marginBottom: 2 },
+  metaText: { color: '#9ca3af', fontSize: 12, marginBottom: 2 },
   metaDone: { color: '#16a34a', fontWeight: '600' },
 
   // Action buttons
   actionSection: { gap: 10, marginTop: 4 },
   markDoneButton: {
-    backgroundColor: '#16a34a',
-    padding: 14,
-    borderRadius: 12,
     alignItems: 'center',
+    backgroundColor: '#16a34a',
+    borderRadius: 12,
+    padding: 14,
   },
   markDoneButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   deleteButton: {
-    backgroundColor: '#fff',
-    padding: 14,
-    borderRadius: 12,
     alignItems: 'center',
-    borderWidth: 1.5,
+    backgroundColor: '#fff',
     borderColor: '#ef4444',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 14,
   },
   deleteButtonText: { color: '#ef4444', fontSize: 16, fontWeight: '600' },
 
   // Loading / Error
-  loadingText: { marginTop: 12, fontSize: 15, color: '#6b7280' },
-  errorText: { fontSize: 15, color: '#ef4444', textAlign: 'center', marginBottom: 16 },
+  loadingText: { color: '#6b7280', fontSize: 15, marginTop: 12 },
+  errorText: { color: '#ef4444', fontSize: 15, marginBottom: 16, textAlign: 'center' },
   retryButton: {
     backgroundColor: '#3b82f6',
+    borderRadius: 8,
     paddingHorizontal: 24,
     paddingVertical: 10,
-    borderRadius: 8,
   },
   retryButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
 
   // Modal
   modalOverlay: {
-    flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
+    flex: 1,
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -1043,39 +1050,39 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 24,
   },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#111827', marginBottom: 16 },
+  modalTitle: { color: '#111827', fontSize: 18, fontWeight: '700', marginBottom: 16 },
   modalLabel: {
+    color: '#6b7280',
     fontSize: 12,
     fontWeight: '600',
-    color: '#6b7280',
-    textTransform: 'uppercase',
     marginBottom: 4,
+    textTransform: 'uppercase',
   },
   modalInput: {
-    borderWidth: 1,
     borderColor: '#e5e7eb',
     borderRadius: 8,
-    padding: 10,
-    fontSize: 15,
+    borderWidth: 1,
     color: '#111827',
+    fontSize: 15,
     marginBottom: 12,
+    padding: 10,
   },
   modalActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   modalCancel: {
-    flex: 1,
-    padding: 12,
+    alignItems: 'center',
+    borderColor: '#e5e7eb',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    alignItems: 'center',
+    flex: 1,
+    padding: 12,
   },
-  modalCancelText: { fontSize: 15, color: '#374151', fontWeight: '600' },
+  modalCancelText: { color: '#374151', fontSize: 15, fontWeight: '600' },
   modalConfirm: {
+    alignItems: 'center',
+    backgroundColor: '#3b82f6',
+    borderRadius: 10,
     flex: 2,
     padding: 12,
-    borderRadius: 10,
-    backgroundColor: '#3b82f6',
-    alignItems: 'center',
   },
   modalConfirmDisabled: { backgroundColor: '#93c5fd' },
   modalConfirmText: { color: '#fff', fontSize: 15, fontWeight: '700' },

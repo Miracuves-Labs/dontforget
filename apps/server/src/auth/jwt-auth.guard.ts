@@ -1,6 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import type { JwtPayload } from './authenticated-request';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -15,13 +16,13 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-    const payload = await this.jwtService.verifyAsync(token, {
-      secret: process.env.JWT_SECRET,
-    });
-      
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+        secret: process.env.JWT_SECRET,
+      });
+
       // Attach user payload to request object
-      request['user'] = payload;
-    } catch (error) {
+      request.user = payload;
+    } catch {
       throw new UnauthorizedException('Invalid token');
     }
     

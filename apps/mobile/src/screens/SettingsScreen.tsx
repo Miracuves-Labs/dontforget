@@ -25,7 +25,7 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         { 
           text: 'Sign Out', 
           style: 'destructive',
-          onPress: () => signOut()
+          onPress: () => { void signOut(); }
         }
       ]
     );
@@ -132,44 +132,44 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f8fafc',
+    flex: 1,
   },
   content: {
     flex: 1,
   },
   section: {
     backgroundColor: '#fff',
-    marginTop: 20,
-    marginHorizontal: 20,
     borderRadius: 12,
+    marginHorizontal: 20,
+    marginTop: 20,
     paddingVertical: 8,
   },
   sectionTitle: {
+    color: '#6b7280',
     fontSize: 14,
     fontWeight: '600',
-    color: '#6b7280',
-    textTransform: 'uppercase',
+    paddingBottom: 8,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 8,
+    textTransform: 'uppercase',
   },
   settingItem: {
+    alignItems: 'center',
+    borderBottomColor: '#f3f4f6',
+    borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
   },
   settingText: {
-    fontSize: 16,
     color: '#1f2937',
+    fontSize: 16,
   },
   settingValue: {
-    fontSize: 16,
     color: '#6b7280',
+    fontSize: 16,
   },
   signOutText: {
     color: '#ef4444',

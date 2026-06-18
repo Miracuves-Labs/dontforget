@@ -240,9 +240,9 @@ export class NaturalLanguageParser {
    */
   private parseHour(hourStr: string, ampm?: string, defaultHour: number = 18): number {
     const hour = parseInt(hourStr) || defaultHour;
-    if (ampm === 'am' && hour === 12) return 0;
-    if (ampm === 'pm' && hour !== 12) return hour + 12;
-    if (!ampm && hour < 12 && defaultHour > 12) return hour + 12; // Assume PM for evening defaults
+    if (ampm === 'am' && hour === 12) {return 0;}
+    if (ampm === 'pm' && hour !== 12) {return hour + 12;}
+    if (!ampm && hour < 12 && defaultHour > 12) {return hour + 12;} // Assume PM for evening defaults
     return hour;
   }
 
@@ -436,9 +436,9 @@ export class NaturalLanguageParser {
   private getOrdinalSuffix(num: number): string {
     const j = num % 10;
     const k = num % 100;
-    if (j === 1 && k !== 11) return 'st';
-    if (j === 2 && k !== 12) return 'nd'; 
-    if (j === 3 && k !== 13) return 'rd';
+    if (j === 1 && k !== 11) {return 'st';}
+    if (j === 2 && k !== 12) {return 'nd';} 
+    if (j === 3 && k !== 13) {return 'rd';}
     return 'th';
   }
 }

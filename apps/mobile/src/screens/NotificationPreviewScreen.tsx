@@ -22,8 +22,7 @@ import {
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
-import type { ULID, Reminder, Task } from '@dontforget/shared';
-import { generateULID, now } from '@dontforget/shared';
+import type { ULID } from '@dontforget/shared';
 import { notificationService } from '../services/NotificationService';
 import { notificationPermissions, type PermissionState } from '../services/NotificationPermissions';
 import { initializeNotificationActions } from '../services/NotificationActionHandler';
@@ -57,7 +56,7 @@ export const NotificationPreviewScreen: React.FC = () => {
   const reminderRepo = new ReminderRepo();
 
   useEffect(() => {
-    initializeScreen();
+    void initializeScreen();
   }, []);
 
   const initializeScreen = async () => {
@@ -165,7 +164,7 @@ export const NotificationPreviewScreen: React.FC = () => {
   };
 
   const cancelTestReminder = async () => {
-    if (!testData) return;
+    if (!testData) {return;}
 
     setIsLoading(true);
     try {
@@ -286,9 +285,9 @@ export const NotificationPreviewScreen: React.FC = () => {
         const pending = await notifee.getTriggerNotifications();
         results.push(`   Found ${pending.length} pending notifications`);
         
-        const ourNotifications = pending.filter(n => 
-          n.notification.data && typeof n.notification.data === 'object' && 
-          'reminderId' in n.notification.data
+        const ourNotifications = pending.filter((n: { notification: { data?: unknown } }) =>
+          n.notification.data && typeof n.notification.data === 'object' &&
+          'reminderId' in (n.notification.data as Record<string, unknown>)
         );
         results.push(`   Found ${ourNotifications.length} of our notifications`);
       } catch (error) {
@@ -482,108 +481,108 @@ export const NotificationPreviewScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F2F2F7',
-  },
-  content: {
-    padding: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 24,
-    color: '#1C1C1E',
-  },
-  section: {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 12,
-    color: '#1C1C1E',
-  },
-  permissionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  permissionLabel: {
-    fontSize: 16,
-    color: '#1C1C1E',
-  },
-  permissionStatus: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  primaryButton: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  primaryButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  testDataText: {
-    fontSize: 14,
-    color: '#8E8E93',
-    marginBottom: 4,
-  },
-  cancelButton: {
-    backgroundColor: '#FF3B30',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  cancelButtonText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '600',
-  },
   actionButton: {
-    backgroundColor: '#34C759',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
     alignItems: 'center',
+    backgroundColor: '#34C759',
+    borderRadius: 8,
     marginBottom: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   actionButtonText: {
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  cancelButton: {
     alignItems: 'center',
+    backgroundColor: '#FF3B30',
+    borderRadius: 6,
+    marginTop: 8,
+    paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  settingLabel: {
-    fontSize: 16,
-    color: '#1C1C1E',
-  },
-  settingDescription: {
+  cancelButtonText: {
+    color: 'white',
     fontSize: 14,
-    color: '#8E8E93',
-    marginTop: 4,
+    fontWeight: '600',
+  },
+  container: {
+    backgroundColor: '#F2F2F7',
+    flex: 1,
+  },
+  content: {
+    padding: 16,
   },
   instructionText: {
-    fontSize: 14,
     color: '#3C3C43',
+    fontSize: 14,
     lineHeight: 20,
+  },
+  permissionLabel: {
+    color: '#1C1C1E',
+    fontSize: 16,
+  },
+  permissionRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+  },
+  permissionStatus: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  primaryButton: {
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    borderRadius: 8,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  primaryButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  section: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    marginBottom: 16,
+    padding: 16,
+  },
+  sectionTitle: {
+    color: '#1C1C1E',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  settingDescription: {
+    color: '#8E8E93',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  settingLabel: {
+    color: '#1C1C1E',
+    fontSize: 16,
+  },
+  settingRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+  },
+  testDataText: {
+    color: '#8E8E93',
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  title: {
+    color: '#1C1C1E',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 24,
+    textAlign: 'center',
   },
 });

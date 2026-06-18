@@ -44,7 +44,7 @@ const RADIUS_OPTIONS = [
 ];
 
 export function LocationPickerScreen({ navigation, route }: Props) {
-  const { taskId, onLocationSelected } = route.params;
+  const { onLocationSelected } = route.params;
   
   const [locationInput, setLocationInput] = useState<LocationInput>({
     latitude: '',
@@ -59,7 +59,7 @@ export function LocationPickerScreen({ navigation, route }: Props) {
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
 
   useEffect(() => {
-    checkPermissionsAndLoadRegions();
+    void checkPermissionsAndLoadRegions();
   }, []);
 
   const checkPermissionsAndLoadRegions = async () => {
@@ -129,7 +129,7 @@ export function LocationPickerScreen({ navigation, route }: Props) {
   };
 
   const handleSaveLocation = () => {
-    if (!validateInput()) return;
+    if (!validateInput()) {return;}
 
     const latitude = parseFloat(locationInput.latitude);
     const longitude = parseFloat(locationInput.longitude);
@@ -182,12 +182,12 @@ export function LocationPickerScreen({ navigation, route }: Props) {
   );
 
   const renderMonitoredRegions = () => {
-    if (monitoredRegions.length === 0) return null;
+    if (monitoredRegions.length === 0) {return null;}
 
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Active Regions ({monitoredRegions.length}/20)</Text>
-        {monitoredRegions.slice(0, 5).map((region, index) => (
+        {monitoredRegions.slice(0, 5).map((region, _index) => (
           <View key={region.id} style={styles.regionItem}>
             <View style={styles.regionStatus}>
               <Text style={region.isActive ? styles.statusActive : styles.statusInactive}>
@@ -341,141 +341,187 @@ export function LocationPickerScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  buttonContainer: {
+    padding: 20,
+  },
   container: {
-    flex: 1,
     backgroundColor: '#f8f9fa',
+    flex: 1,
   },
-  header: {
-    padding: 20,
-    backgroundColor: 'white',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e1e8ed',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1a1a1a',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#657786',
-  },
-  section: {
-    backgroundColor: 'white',
-    marginTop: 12,
-    padding: 20,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#e1e8ed',
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1a1a1a',
-    marginBottom: 8,
-  },
-  sectionDescription: {
-    fontSize: 14,
-    color: '#657786',
-    marginBottom: 16,
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1a1a1a',
-    marginBottom: 8,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: '#e1e8ed',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: 'white',
+  coordinateInput: {
+    flex: 0.48,
   },
   coordinateRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 16,
   },
-  coordinateInput: {
-    flex: 0.48,
+  currentLocationInfo: {
+    backgroundColor: '#f0f8ff',
+    borderRadius: 6,
+    padding: 8,
+  },
+  currentLocationText: {
+    color: '#007AFF',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  header: {
+    backgroundColor: 'white',
+    borderBottomColor: '#e1e8ed',
+    borderBottomWidth: 1,
+    padding: 20,
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  inputLabel: {
+    color: '#1a1a1a',
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 8,
   },
   locationButton: {
+    alignItems: 'center',
     backgroundColor: '#f0f8ff',
-    borderWidth: 1,
     borderColor: '#007AFF',
     borderRadius: 8,
-    padding: 12,
-    alignItems: 'center',
+    borderWidth: 1,
     marginBottom: 12,
+    padding: 12,
   },
   locationButtonText: {
     color: '#007AFF',
     fontSize: 16,
     fontWeight: '500',
   },
-  currentLocationInfo: {
-    backgroundColor: '#f0f8ff',
-    padding: 8,
-    borderRadius: 6,
-  },
-  currentLocationText: {
+  moreRegionsText: {
+    color: '#657786',
     fontSize: 12,
-    color: '#007AFF',
+    fontStyle: 'italic',
+    marginTop: 8,
     textAlign: 'center',
   },
-  radiusOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 8,
+  permissionDescription: {
+    color: '#657786',
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 32,
+    textAlign: 'center',
   },
-  radiusOptionSelected: {
-    backgroundColor: '#f0f8ff',
+  permissionPrompt: {
+    alignItems: 'center',
+    padding: 40,
+  },
+  permissionTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  primaryButton: {
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    borderRadius: 8,
+    marginBottom: 12,
+    padding: 16,
+  },
+  primaryButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
   },
   radiusCircle: {
-    width: 20,
-    height: 20,
+    alignItems: 'center',
+    borderColor: '#d1d9e0',
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#d1d9e0',
-    alignItems: 'center',
+    height: 20,
     justifyContent: 'center',
     marginRight: 12,
+    width: 20,
   },
   radiusCircleInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
     backgroundColor: 'transparent',
+    borderRadius: 4,
+    height: 8,
+    width: 8,
   },
   radiusCircleInnerSelected: {
     backgroundColor: '#007AFF',
   },
+  radiusOption: {
+    alignItems: 'center',
+    borderRadius: 8,
+    flexDirection: 'row',
+    marginBottom: 8,
+    padding: 12,
+  },
+  radiusOptionSelected: {
+    backgroundColor: '#f0f8ff',
+  },
   radiusOptionText: {
-    fontSize: 16,
     color: '#1a1a1a',
+    fontSize: 16,
   },
   radiusOptionTextSelected: {
     color: '#007AFF',
     fontWeight: '500',
   },
+  regionCoords: {
+    color: '#1a1a1a',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  regionInfo: {
+    flex: 1,
+  },
   regionItem: {
-    flexDirection: 'row',
     alignItems: 'center',
-    padding: 8,
     backgroundColor: '#f8f9fa',
     borderRadius: 6,
+    flexDirection: 'row',
     marginBottom: 8,
+    padding: 8,
+  },
+  regionRadius: {
+    color: '#657786',
+    fontSize: 12,
   },
   regionStatus: {
     marginRight: 12,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    borderColor: '#d1d9e0',
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 16,
+  },
+  secondaryButtonText: {
+    color: '#657786',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  section: {
+    backgroundColor: 'white',
+    borderBottomWidth: 1,
+    borderColor: '#e1e8ed',
+    borderTopWidth: 1,
+    marginTop: 12,
+    padding: 20,
+  },
+  sectionDescription: {
+    color: '#657786',
+    fontSize: 14,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: '#1a1a1a',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 8,
   },
   statusActive: {
     fontSize: 16,
@@ -483,68 +529,22 @@ const styles = StyleSheet.create({
   statusInactive: {
     fontSize: 16,
   },
-  regionInfo: {
-    flex: 1,
-  },
-  regionCoords: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1a1a1a',
-  },
-  regionRadius: {
-    fontSize: 12,
+  subtitle: {
     color: '#657786',
-  },
-  moreRegionsText: {
-    fontSize: 12,
-    color: '#657786',
-    fontStyle: 'italic',
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  buttonContainer: {
-    padding: 20,
-  },
-  primaryButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 8,
-    padding: 16,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  primaryButtonText: {
-    color: 'white',
     fontSize: 16,
-    fontWeight: '600',
   },
-  secondaryButton: {
-    backgroundColor: 'transparent',
+  textInput: {
+    backgroundColor: 'white',
+    borderColor: '#e1e8ed',
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#d1d9e0',
-    borderRadius: 8,
-    padding: 16,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    color: '#657786',
     fontSize: 16,
-    fontWeight: '500',
+    padding: 12,
   },
-  permissionPrompt: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  permissionTitle: {
+  title: {
+    color: '#1a1a1a',
     fontSize: 24,
     fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  permissionDescription: {
-    fontSize: 16,
-    color: '#657786',
-    textAlign: 'center',
-    lineHeight: 24,
-    marginBottom: 32,
+    marginBottom: 8,
   },
 });

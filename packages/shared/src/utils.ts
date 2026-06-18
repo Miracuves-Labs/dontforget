@@ -36,21 +36,21 @@ export function parseISODate(date: string): dayjs.Dayjs | null {
  * Format date to ISO date time string
  */
 export function toISODateTime(date: Date | dayjs.Dayjs): ISODateTime {
-  return dayjs(date).toISOString() as ISODateTime;
+  return dayjs(date).toISOString();
 }
 
 /**
  * Format date to ISO date string (YYYY-MM-DD)
  */
 export function toISODate(date: Date | dayjs.Dayjs): ISODate {
-  return dayjs(date).format('YYYY-MM-DD') as ISODate;
+  return dayjs(date).format('YYYY-MM-DD');
 }
 
 /**
  * Get current timestamp as ISO string
  */
 export function now(): ISODateTime {
-  return dayjs().toISOString() as ISODateTime;
+  return dayjs().toISOString();
 }
 
 /**

@@ -51,7 +51,7 @@ describe('SubscriptionService', () => {
         monthly: { identifier: 'monthly' },
         yearly: { identifier: 'yearly' },
       },
-    });
+    } as never);
 
     const result = await service.getOfferings();
 
@@ -82,7 +82,7 @@ describe('SubscriptionService', () => {
           },
         },
       },
-    });
+    } as never);
 
     const status = await service.getSubscriptionStatus();
 
@@ -94,7 +94,7 @@ describe('SubscriptionService', () => {
   test('returns inactive status when no pro entitlement exists', async () => {
     mockPurchases.getCustomerInfo.mockResolvedValue({
       entitlements: { active: {} },
-    });
+    } as never);
 
     const status = await service.getSubscriptionStatus();
 

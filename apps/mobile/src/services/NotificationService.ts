@@ -24,10 +24,7 @@ import notifee, {
   EventType,
   AndroidNotificationSetting,
 } from '@notifee/react-native';
-import type { 
-  TimestampTrigger,
-  AndroidAction,
-} from '@notifee/react-native';
+import type { Trigger } from '@notifee/react-native';
 import { Platform, Alert } from 'react-native';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -103,7 +100,7 @@ export class NotificationService {
    */
   private async registerCategoriesAndChannels(): Promise<void> {
     // Create Android notification channel
-    const channelId = await notifee.createChannel({
+    await notifee.createChannel({
       id: NOTIFICATION_CHANNEL_ID,
       name: 'Reminders',
       description: 'Task and event reminders',
@@ -162,21 +159,24 @@ export class NotificationService {
     });
 
     // Foreground action handler
-    notifee.onForegroundEvent(async ({ type, detail }) => {
-      console.log('Foreground notification event:', type, detail);
-      
-      if (type === EventType.ACTION_PRESS && detail.pressAction?.id && detail.notification?.data) {
-        const actionId = detail.pressAction.id as NotificationActionId;
-        const reminderId = detail.notification.data.reminderId as ULID;
-        
-        if (this.backgroundHandler) {
-          try {
-            await this.backgroundHandler(actionId, reminderId);
-          } catch (err) {
-            console.error('Foreground action handler error:', err);
+    notifee.onForegroundEvent((event) => {
+      void (async () => {
+        const { type, detail } = event;
+        console.log('Foreground notification event:', type, detail);
+
+        if (type === EventType.ACTION_PRESS && detail.pressAction?.id && detail.notification?.data) {
+          const actionId = detail.pressAction.id as NotificationActionId;
+          const reminderId = detail.notification.data.reminderId as ULID;
+
+          if (this.backgroundHandler) {
+            try {
+              await this.backgroundHandler(actionId, reminderId);
+            } catch (err) {
+              console.error('Foreground action handler error:', err);
+            }
           }
         }
-      }
+      })();
     });
   }
 
@@ -241,13 +241,15 @@ export class NotificationService {
             },
             {
               text: 'Settings',
-              onPress: async () => {
-                try {
-                  await notifee.openAlarmPermissionSettings();
-                  resolve(success(true));
-                } catch (err) {
-                  resolve(error(new DatabaseError('Failed to open alarm settings', err as Error)));
-                }
+              onPress: () => {
+                void (async () => {
+                  try {
+                    await notifee.openAlarmPermissionSettings();
+                    resolve(success(true));
+                  } catch (err) {
+                    resolve(error(new DatabaseError('Failed to open alarm settings', err as Error)));
+                  }
+                })();
               },
             },
           ]
@@ -274,7 +276,7 @@ export class NotificationService {
       const adjustedFireTime = await this.adjustForQuietHours(reminder.nextFireTs);
       
       // Create notification trigger
-      const trigger: TimestampTrigger = {
+      const trigger: Trigger = {
         type: TriggerType.TIMESTAMP,
         timestamp: dayjs(adjustedFireTime.fireTs).valueOf(),
         alarmManager: Platform.OS === 'android' ? {
@@ -435,7 +437,7 @@ export class NotificationService {
       const shiftReason = `Shifted from ${fireTime.format('h:mm A')} to ${adjustedTime.format('h:mm A')} due to quiet hours (${quietHoursStart}:00-${quietHoursEnd}:00)`;
 
       return {
-        fireTs: adjustedTime.toISOString() as ISODateTime,
+        fireTs: adjustedTime.toISOString(),
         shifted: true,
         shiftReason,
       };
@@ -462,11 +464,18 @@ export class NotificationService {
       
       const pending = notifications
         .filter(n => n.notification.data?.reminderId)
-        .map(n => ({
-          id: n.notification.id!,
-          reminderId: n.notification.data!.reminderId as ULID,
-          fireTime: dayjs((n.trigger as TimestampTrigger).timestamp).toISOString() as ISODateTime,
-        }));
+        .map(n => {
+          const trigger = n.trigger;
+          const data = n.notification.data;
+          if (!trigger || trigger.type !== TriggerType.TIMESTAMP) {return null;}
+          if (!n.notification.id || !data || !data.reminderId) {return null;}
+          return {
+            id: n.notification.id,
+            reminderId: data.reminderId as ULID,
+            fireTime: dayjs(trigger.timestamp).toISOString(),
+          };
+        })
+        .filter((n): n is { id: string; reminderId: ULID; fireTime: ISODateTime } => n !== null);
 
       return success(pending);
     } catch (err) {

@@ -11,6 +11,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { SyncService } from './sync.service';
 import { PushSyncDto } from './dto/push-sync.dto';
 
@@ -22,7 +23,7 @@ export class SyncController {
   constructor(private readonly syncService: SyncService) {}
 
   @Post('push')
-  async pushSync(@Request() req: any, @Body() pushSyncDto: PushSyncDto) {
+  async pushSync(@Request() req: AuthenticatedRequest, @Body() pushSyncDto: PushSyncDto) {
     try {
       const userId = req.user.sub;
       this.logger.log(`Push sync for user: ${userId}`);
@@ -62,14 +63,14 @@ export class SyncController {
 
   @Get('pull')
   async pullSync(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Query('since') since?: string,
   ) {
     try {
       const userId = req.user.sub;
       const sinceDate = since ? new Date(since) : undefined;
       
-      this.logger.log(`Pull sync for user: ${userId}, since: ${since || 'beginning'}`);
+      this.logger.log(`Pull sync for user: ${userId}, since: ${since ?? 'beginning'}`);
 
       const result = await this.syncService.pullSync(userId, sinceDate);
 

@@ -86,13 +86,13 @@ const EMPTY_MESSAGES: Record<FilterType, string> = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getDueDateInfo(dueDate?: string): { label: string; color: string } | null {
-  if (!dueDate) return null;
+  if (!dueDate) {return null;}
   const today = dayjs().startOf('day');
   const due = dayjs(dueDate).startOf('day');
   const diff = due.diff(today, 'day');
-  if (diff < 0) return { label: 'Overdue', color: '#ef4444' };
-  if (diff === 0) return { label: 'Today', color: '#f97316' };
-  if (diff === 1) return { label: 'Tomorrow', color: '#3b82f6' };
+  if (diff < 0) {return { label: 'Overdue', color: '#ef4444' };}
+  if (diff === 0) {return { label: 'Today', color: '#f97316' };}
+  if (diff === 1) {return { label: 'Tomorrow', color: '#3b82f6' };}
   return { label: `${diff} days`, color: '#6b7280' };
 }
 
@@ -112,7 +112,7 @@ function applyFilter(
     case 'upcoming': {
       const cutoff = today.add(7, 'day').endOf('day');
       return tasks.filter(({ task }) => {
-        if (task.completed || !task.dueDate) return false;
+        if (task.completed || !task.dueDate) {return false;}
         const due = dayjs(task.dueDate);
         return due.isAfter(today, 'day') && due.isBefore(cutoff);
       });
@@ -158,7 +158,7 @@ export const HomeScreen = ({
   }, [navigation]);
 
   useEffect(() => {
-    loadTasks();
+    void loadTasks();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -422,7 +422,7 @@ export const HomeScreen = ({
   );
 
   const renderEmptyState = () => {
-    if (loading || error) return null;
+    if (loading || error) {return null;}
     return (
       <View style={styles.emptyContainer}>
         <Text style={styles.emptyText}>{EMPTY_MESSAGES[selectedFilter]}</Text>
@@ -498,8 +498,8 @@ export const HomeScreen = ({
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f8fafc',
+    flex: 1,
   },
   list: {
     flex: 1,
@@ -511,26 +511,26 @@ const styles = StyleSheet.create({
 
   // Header
   title: {
+    color: '#1f2937',
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1f2937',
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
     color: '#6b7280',
-    marginBottom: 24,
+    fontSize: 16,
     lineHeight: 24,
+    marginBottom: 24,
   },
 
   // Quick-add button
   quickButton: {
-    backgroundColor: '#6366f1',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
     alignItems: 'center',
+    backgroundColor: '#6366f1',
+    borderRadius: 12,
     marginBottom: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
   quickButtonText: {
     color: '#fff',
@@ -540,30 +540,30 @@ const styles = StyleSheet.create({
 
   // Filter tabs
   filterRow: {
-    flexDirection: 'row',
     backgroundColor: '#e5e7eb',
     borderRadius: 10,
-    padding: 4,
+    flexDirection: 'row',
     marginBottom: 20,
+    padding: 4,
   },
   filterTab: {
-    flex: 1,
-    paddingVertical: 8,
     alignItems: 'center',
     borderRadius: 8,
+    flex: 1,
+    paddingVertical: 8,
   },
   filterTabActive: {
     backgroundColor: '#ffffff',
+    elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
-    elevation: 2,
   },
   filterTabText: {
+    color: '#6b7280',
     fontSize: 13,
     fontWeight: '500',
-    color: '#6b7280',
   },
   filterTabTextActive: {
     color: '#1f2937',
@@ -572,39 +572,39 @@ const styles = StyleSheet.create({
 
   // Section title
   sectionTitle: {
+    color: '#1f2937',
     fontSize: 20,
     fontWeight: '600',
-    color: '#1f2937',
     marginBottom: 12,
   },
 
   // Loading / error / empty
   loadingContainer: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     justifyContent: 'center',
     paddingVertical: 20,
   },
   loadingText: {
-    marginLeft: 10,
-    fontSize: 14,
     color: '#6b7280',
+    fontSize: 14,
+    marginLeft: 10,
   },
   errorContainer: {
     alignItems: 'center',
     paddingVertical: 20,
   },
   errorText: {
-    fontSize: 14,
     color: '#ef4444',
-    textAlign: 'center',
+    fontSize: 14,
     marginBottom: 10,
+    textAlign: 'center',
   },
   retryButton: {
     backgroundColor: '#3b82f6',
+    borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 6,
   },
   retryButtonText: {
     color: '#ffffff',
@@ -616,22 +616,22 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
   },
   emptyText: {
-    fontSize: 16,
     color: '#9ca3af',
+    fontSize: 16,
     textAlign: 'center',
   },
 
   // Task card
   taskCard: {
-    flexDirection: 'row',
     backgroundColor: '#ffffff',
     borderRadius: 10,
+    elevation: 2,
+    flexDirection: 'row',
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
-    elevation: 2,
   },
   priorityBar: {
     width: 4,
@@ -641,58 +641,58 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   taskHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     marginBottom: 6,
   },
   priorityDot: {
-    width: 8,
-    height: 8,
     borderRadius: 4,
+    height: 8,
     marginRight: 8,
+    width: 8,
   },
   taskTitle: {
+    color: '#1f2937',
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
   },
   taskTitleCompleted: {
-    textDecorationLine: 'line-through',
     color: '#9ca3af',
+    textDecorationLine: 'line-through',
   },
   taskMeta: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 10,
-    alignItems: 'center',
   },
   taskCreated: {
-    fontSize: 12,
     color: '#9ca3af',
+    fontSize: 12,
   },
   taskDueDate: {
     fontSize: 12,
     fontWeight: '600',
   },
   taskReminder: {
-    fontSize: 12,
     color: '#3b82f6',
+    fontSize: 12,
     fontWeight: '500',
   },
 
   // Swipe action
   swipeDoneAction: {
-    backgroundColor: '#22c55e',
-    justifyContent: 'center',
     alignItems: 'center',
-    width: 90,
+    backgroundColor: '#22c55e',
     borderRadius: 10,
+    justifyContent: 'center',
     marginLeft: 8,
+    width: 90,
   },
   swipeDoneText: {
     color: '#ffffff',
-    fontWeight: '700',
     fontSize: 15,
+    fontWeight: '700',
   },
 
   // List separator
@@ -702,38 +702,38 @@ const styles = StyleSheet.create({
 
   // Bottom actions
   bottomActions: {
+    borderTopColor: '#e5e7eb',
+    borderTopWidth: 1,
     marginTop: 16,
     paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
   },
   userInfo: {
-    marginBottom: 16,
-    padding: 16,
     backgroundColor: '#f3f4f6',
     borderRadius: 8,
+    marginBottom: 16,
+    padding: 16,
   },
   userText: {
-    fontSize: 14,
     color: '#374151',
+    fontSize: 14,
     marginBottom: 8,
   },
   syncIndicator: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     marginBottom: 8,
   },
   syncText: {
-    fontSize: 12,
     color: '#3b82f6',
+    fontSize: 12,
     marginLeft: 8,
   },
   signOutButton: {
-    backgroundColor: '#ef4444',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
     alignItems: 'center',
+    backgroundColor: '#ef4444',
+    borderRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   signOutButtonText: {
     color: '#ffffff',
@@ -741,12 +741,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   signInButton: {
-    backgroundColor: '#3b82f6',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
     alignItems: 'center',
+    backgroundColor: '#3b82f6',
+    borderRadius: 8,
     marginBottom: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
   },
   signInButtonText: {
     color: '#ffffff',
@@ -754,11 +754,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   settingsButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    backgroundColor: '#e5e7eb',
     alignItems: 'center',
+    backgroundColor: '#e5e7eb',
+    borderRadius: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
   },
   settingsButtonText: {
     color: '#374151',

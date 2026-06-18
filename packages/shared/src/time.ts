@@ -32,16 +32,22 @@ export function computeNextFireTs(
   }
 
   try {
-    // Parse the RRULE
-    const rrule = RRule.fromString(repeatRule);
-    
-    // Find the next occurrence after the current time
+    // Parse the RRULE anchored on the scheduled time so recurrence
+    // preserves the user-intended wall-clock hour in the target tz.
+    // Without DTSTART, rrule defaults to the Unix epoch (midnight UTC)
+    // and occurrences drift across timezone boundaries.
+    const rruleStr = repeatRule.includes('DTSTART')
+      ? repeatRule
+      : `DTSTART:${scheduledTime.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}\n${repeatRule}`;
+    const rrule = RRule.fromString(rruleStr);
+
+    // Find the next occurrence at or after the current time
     const nextOccurrence = rrule.after(now.toDate(), true);
-    
+
     if (nextOccurrence) {
       return toISODateTime(dayjs(nextOccurrence).tz(tz));
     }
-    
+
     // If no future occurrence, return the original time
     return toISODateTime(scheduledTime);
   } catch (error) {

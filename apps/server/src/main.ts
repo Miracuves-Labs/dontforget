@@ -15,7 +15,7 @@ async function bootstrap() {
   app.use(helmet());
 
   // Enable CORS for mobile app
-  const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:3001').split(',');
+  const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:3001').split(',');
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin || corsOrigins.includes(origin)) {
@@ -50,11 +50,15 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = process.env.PORT || 3000;
+  const port = process.env.PORT ?? 3000;
   await app.listen(port);
 
   const logger = app.get(Logger);
   logger.log(`🚀 Server running on http://localhost:${port}/api`);
 }
 
-bootstrap();
+void bootstrap().catch((err: unknown) => {
+  // eslint-disable-next-line no-console
+  console.error('Failed to bootstrap application:', err);
+  process.exit(1);
+});

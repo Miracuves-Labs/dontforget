@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthService } from './auth.service';
+import type { AuthenticatedRequest } from './authenticated-request';
 import { CreateSessionDto } from './dto/create-session.dto';
 
 @Controller('auth')
@@ -20,7 +21,7 @@ export class AuthController {
 
   @Post('device')
   @UseGuards(JwtAuthGuard)
-  async registerDevice(@Request() req: any, @Body() deviceData: { deviceId: string }) {
+  async registerDevice(@Request() req: AuthenticatedRequest, @Body() deviceData: { deviceId: string }) {
     try {
       const userId = req.user.sub;
       this.logger.log(`Registering device for user: ${userId}`);
@@ -79,11 +80,7 @@ export class AuthController {
 
       return {
         success: true,
-        data: {
-          token: result.data!.token,
-          user: result.data!.user,
-          expiresAt: result.data!.expiresAt,
-        },
+        data: result.data,
       };
     } catch (error) {
       this.logger.error('Failed to create session', error);

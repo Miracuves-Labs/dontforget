@@ -294,7 +294,7 @@ export class SchedulingEngine {
    */
   static validateRRule(rruleString: string): boolean {
     try {
-      if (!rruleString || !rruleString.trim()) {
+      if (!rruleString?.trim()) {
         return false;
       }
 
@@ -315,7 +315,7 @@ export class SchedulingEngine {
     count: number = 5
   ): ISODateTime[] {
     try {
-      if (!rruleString || !rruleString.trim()) {
+      if (!rruleString?.trim()) {
         return [];
       }
 
@@ -420,10 +420,10 @@ export class SchedulingEngine {
 
     // Get all reminders (we could paginate this for large datasets)
     return this.reminderRepo.findByType('time').then(timeResult => {
-      if (!timeResult.success) return timeResult;
+      if (!timeResult.success) {return timeResult;}
       
       return this.reminderRepo.findByType('location').then(locationResult => {
-        if (!locationResult.success) return locationResult;
+        if (!locationResult.success) {return locationResult;}
         
         return {
           success: true as const,

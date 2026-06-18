@@ -39,14 +39,14 @@ interface TestResult {
   duration: number | undefined;
 }
 
-export function ContextFeatureTestScreen({ navigation }: Props) {
+export function ContextFeatureTestScreen({ navigation: _navigation }: Props) {
   const [permissions, setPermissions] = useState<ContextPermissions | null>(null);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [isRunningTests, setIsRunningTests] = useState(false);
   const [overallProgress, setOverallProgress] = useState(0);
 
   useEffect(() => {
-    checkPermissions();
+    void checkPermissions();
   }, []);
 
   const checkPermissions = async () => {
@@ -65,7 +65,7 @@ export function ContextFeatureTestScreen({ navigation }: Props) {
       const index = prev.findIndex(test => test.name === name);
       if (index >= 0) {
         const updated = [...prev];
-          const existing = updated[index]!;
+          const existing = updated[index];
           updated[index] = {
             name: existing.name,
             status: updates.status ?? existing.status,
@@ -604,75 +604,69 @@ export function ContextFeatureTestScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f8f9fa',
+    flex: 1,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   header: {
-    padding: 20,
     backgroundColor: 'white',
-    borderBottomWidth: 1,
     borderBottomColor: '#e1e8ed',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1a1a1a',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#657786',
-  },
-  section: {
-    backgroundColor: 'white',
-    marginTop: 12,
-    padding: 20,
-    borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#e1e8ed',
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1a1a1a',
-    marginBottom: 12,
+    padding: 20,
   },
   permissionText: {
-    fontSize: 14,
     color: '#1a1a1a',
+    fontSize: 14,
     marginBottom: 8,
   },
   primaryButton: {
+    alignItems: 'center',
     backgroundColor: '#007AFF',
     borderRadius: 8,
     padding: 16,
-    alignItems: 'center',
   },
   primaryButtonText: {
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },
-  disabledButton: {
-    opacity: 0.6,
+  progressBar: {
+    backgroundColor: '#e1e8ed',
+    borderRadius: 4,
+    height: 8,
+    overflow: 'hidden',
   },
   progressContainer: {
     marginTop: 16,
   },
+  progressFill: {
+    backgroundColor: '#007AFF',
+    height: '100%',
+  },
   progressText: {
-    fontSize: 14,
     color: '#657786',
+    fontSize: 14,
     marginBottom: 8,
   },
-  progressBar: {
-    height: 8,
-    backgroundColor: '#e1e8ed',
-    borderRadius: 4,
-    overflow: 'hidden',
+  section: {
+    backgroundColor: 'white',
+    borderBottomWidth: 1,
+    borderColor: '#e1e8ed',
+    borderTopWidth: 1,
+    marginTop: 12,
+    padding: 20,
   },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#007AFF',
+  sectionTitle: {
+    color: '#1a1a1a',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  subtitle: {
+    color: '#657786',
+    fontSize: 16,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -682,34 +676,40 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  testItem: {
-    backgroundColor: 'white',
-    marginTop: 1,
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e1e8ed',
+  testDuration: {
+    color: '#657786',
+    fontSize: 12,
   },
   testHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     marginBottom: 8,
   },
   testIcon: {
     fontSize: 16,
     marginRight: 12,
   },
-  testName: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1a1a1a',
-  },
-  testDuration: {
-    fontSize: 12,
-    color: '#657786',
+  testItem: {
+    backgroundColor: 'white',
+    borderBottomColor: '#e1e8ed',
+    borderBottomWidth: 1,
+    marginTop: 1,
+    padding: 16,
   },
   testMessage: {
     fontSize: 14,
     marginLeft: 28,
+  },
+  testName: {
+    color: '#1a1a1a',
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  title: {
+    color: '#1a1a1a',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 8,
   },
 });

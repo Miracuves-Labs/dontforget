@@ -1,4 +1,4 @@
-import { open, QuickSQLite } from 'react-native-quick-sqlite';
+import { open } from 'react-native-quick-sqlite';
 import { MMKV } from 'react-native-mmkv';
 
 export interface Database {
@@ -20,7 +20,7 @@ export class DatabaseManager {
   async init(): Promise<void> {
     try {
       // Open the database
-      this.db = await open({
+      this.db = open({
         name: this.dbName,
         location: 'default',
       });
@@ -61,7 +61,7 @@ export class DatabaseManager {
    * Run database migrations
    */
   private async runMigrations(): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
+    if (!this.db) {throw new Error('Database not initialized');}
 
     const currentVersion = this.getCurrentVersion();
     const targetVersion = 3; // Current latest version
@@ -80,7 +80,7 @@ export class DatabaseManager {
    * Run a specific migration
    */
   private async runMigration(version: number): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
+    if (!this.db) {throw new Error('Database not initialized');}
 
     switch (version) {
       case 1:
@@ -101,7 +101,7 @@ export class DatabaseManager {
    * Migration v1: Initial schema
    */
   private async migration_v1(): Promise<void> {
-    if (!this.db) return;
+    if (!this.db) {return;}
 
     const migrations = [
       // Users table
@@ -185,7 +185,7 @@ export class DatabaseManager {
    * Migration v2: Add additional indexes and constraints
    */
   private async migration_v2(): Promise<void> {
-    if (!this.db) return;
+    if (!this.db) {return;}
 
     const migrations = [
       // Add unique constraint on list name per user
@@ -207,7 +207,7 @@ export class DatabaseManager {
    * Migration v3: Add notification fields to reminders
    */
   private async migration_v3(): Promise<void> {
-    if (!this.db) return;
+    if (!this.db) {return;}
 
     const migrations = [
       // Add quiet hours and notification fields to reminders table
@@ -228,7 +228,7 @@ export class DatabaseManager {
    * Reset the database (dev only)
    */
   async resetDatabase(): Promise<void> {
-    if (!this.db) return;
+    if (!this.db) {return;}
 
     const tables = ['devices', 'reminders', 'tasks', 'lists', 'users'];
     
@@ -253,7 +253,7 @@ export class DatabaseManager {
     reminders: number;
     devices: number;
   }> {
-    if (!this.db) throw new Error('Database not initialized');
+    if (!this.db) {throw new Error('Database not initialized');}
 
     const stats = await Promise.all([
       this.db.execute('SELECT COUNT(*) as count FROM users'),

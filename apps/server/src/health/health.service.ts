@@ -7,9 +7,7 @@ export class HealthService {
 
   async getHealthStatus() {
     let databaseStatus = 'disconnected';
-    let hasError = false;
     let errorMessage = '';
-
     try {
       // Try to check database connection
       await this.prisma.$queryRaw`SELECT 1`;
@@ -26,7 +24,7 @@ export class HealthService {
       uptime: process.uptime(),
       database: databaseStatus,
       ...(errorMessage && { databaseError: errorMessage }),
-      version: process.env.npm_package_version || '0.1.0',
+      version: process.env.npm_package_version ?? '0.1.0',
     };
   }
 }

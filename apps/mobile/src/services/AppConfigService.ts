@@ -40,7 +40,7 @@ export class AppConfigService {
   }
 
   async initialize(config: Partial<AppConfig> = {}): Promise<void> {
-    if (this.initialized) return;
+    if (this.initialized) {return;}
 
     // Merge provided config with defaults
     this.config = { ...this.config, ...config };
@@ -130,7 +130,7 @@ export class AppConfigService {
     // Trigger sync when app comes to foreground
     const authService = this.getAuthService();
     if (authService.isAuthenticated()) {
-      this.performBackgroundSync();
+      void this.performBackgroundSync();
     }
   }
 
@@ -184,7 +184,11 @@ export class AppConfigService {
         return { success: false, error: authResult.error || 'Authentication failed' };
       }
 
-      const user = authResult.data!.user;
+      const user = authResult.data?.user;
+
+      if (!user) {
+        return { success: false, error: 'Authentication returned no user data' };
+      }
 
       // Set user in analytics
       analyticsService.identifyUser({
@@ -211,7 +215,7 @@ export class AppConfigService {
       analyticsService.trackSignIn(provider);
 
       // Perform initial sync
-      this.performBackgroundSync();
+      void this.performBackgroundSync();
 
       return { success: true };
     } catch (error) {

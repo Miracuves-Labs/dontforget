@@ -10,7 +10,7 @@
  */
 
 import Geolocation from 'react-native-geolocation-service';
-import { Platform, Alert, Linking, PermissionsAndroid } from 'react-native';
+import { Platform, Alert, Linking } from 'react-native';
 import { PERMISSIONS, RESULTS, check, request } from 'react-native-permissions';
 import type { ULID, Reminder, Result } from '@dontforget/shared';
 import { success, error, DatabaseError } from '@dontforget/shared';
@@ -139,7 +139,6 @@ export class LocationService {
   public async requestPermissions(): Promise<Result<LocationPermissionStatus>> {
     try {
       let locationGranted = false;
-      let backgroundLocationGranted = false;
 
       if (Platform.OS === 'ios') {
         // Request when-in-use first
@@ -148,8 +147,7 @@ export class LocationService {
 
         if (locationGranted) {
           // Then request always (background)
-          const backgroundResult = await request(PERMISSIONS.IOS.LOCATION_ALWAYS);
-          backgroundLocationGranted = backgroundResult === RESULTS.GRANTED;
+          await request(PERMISSIONS.IOS.LOCATION_ALWAYS);
         }
       } else if (Platform.OS === 'android') {
         // Request fine location first
@@ -158,10 +156,7 @@ export class LocationService {
 
         if (locationGranted && Platform.Version >= 29) {
           // Android 10+ requires separate background permission
-          const backgroundResult = await request(PERMISSIONS.ANDROID.ACCESS_BACKGROUND_LOCATION);
-          backgroundLocationGranted = backgroundResult === RESULTS.GRANTED;
-        } else {
-          backgroundLocationGranted = locationGranted;
+          await request(PERMISSIONS.ANDROID.ACCESS_BACKGROUND_LOCATION);
         }
       }
 
@@ -301,7 +296,7 @@ export class LocationService {
    */
   public async handleGeofenceEnter(identifier: string): Promise<void> {
     try {
-      const reminderId = identifier.replace('reminder_', '') as ULID;
+      const reminderId = identifier.replace('reminder_', '');
       console.log(`📍 Geofence entered for reminder: ${reminderId}`);
 
       // Get the reminder and fire it
@@ -349,7 +344,7 @@ export class LocationService {
     }
   }
 
-  private async applyLRURegionManagement(newRegion: LocationRegion): Promise<void> {
+  private async applyLRURegionManagement(_newRegion: LocationRegion): Promise<void> {
     // Simple LRU: remove the oldest region
     // In a production app, you'd want to prioritize by proximity and usage
     const regions = Array.from(this.monitoredRegions.values());
@@ -396,7 +391,7 @@ export class LocationService {
   }
 
   private showBatteryOptimizationGuidance(): void {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android') {return;}
 
     Alert.alert(
       'Battery Optimization',
@@ -407,7 +402,7 @@ export class LocationService {
           text: 'Open Settings',
           onPress: () => {
             // Open battery optimization settings
-            Linking.openSettings();
+            void Linking.openSettings();
           },
         },
       ]

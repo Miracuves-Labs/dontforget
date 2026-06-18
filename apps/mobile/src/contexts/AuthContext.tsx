@@ -48,7 +48,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const syncService = SyncService.getInstance();
 
   useEffect(() => {
-    loadStoredAuth();
+    void loadStoredAuth();
   }, []);
 
   const loadStoredAuth = async () => {
@@ -133,7 +133,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       syncService.setAuthToken('');
       
       // Optional: Call logout endpoint
-      await authService.signOut();
+      authService.signOut();
     } catch (error) {
       console.error('Sign out error:', error);
     }

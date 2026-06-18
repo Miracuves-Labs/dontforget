@@ -59,6 +59,7 @@ export class TaskRepo {
         notes: validatedData.notes,
         status: validatedData.status ?? 'pending',
         priority: validatedData.priority ?? 1,
+        sortOrder: validatedData.sortOrder ?? 0,
         createdAt: timestamp,
         updatedAt: timestamp,
       };

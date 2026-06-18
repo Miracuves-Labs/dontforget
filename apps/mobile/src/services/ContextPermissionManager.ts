@@ -225,7 +225,7 @@ export class ContextPermissionManager {
       console.log(`🔐 Requesting permissions for ${featureId}...`);
 
       switch (featureId) {
-        case 'location':
+        case 'location': {
           const locationResult = await locationService.requestPermissions();
           if (locationResult.success) {
             const granted = locationResult.data.canUseGeofencing;
@@ -233,8 +233,9 @@ export class ContextPermissionManager {
             return success(granted);
           }
           return error(locationResult.error);
+        }
 
-        case 'voice':
+        case 'voice': {
           const voiceResult = await voiceService.requestPermissions();
           if (voiceResult.success) {
             const granted = voiceResult.data.canUseVoice;
@@ -242,6 +243,7 @@ export class ContextPermissionManager {
             return success(granted);
           }
           return error(voiceResult.error);
+        }
 
         case 'calendar':
           // Calendar permissions are handled through OAuth flow
@@ -264,7 +266,7 @@ export class ContextPermissionManager {
     const steps = this.getOnboardingSteps();
     const step = steps.find(s => s.feature.id === featureId);
     
-    if (!step) return;
+    if (!step) {return;}
 
     Alert.alert(
       step.title,
@@ -273,7 +275,7 @@ export class ContextPermissionManager {
         { text: 'Not Now', style: 'cancel' },
         {
           text: 'Enable',
-          onPress: () => this.requestFeaturePermissions(featureId),
+          onPress: () => { void this.requestFeaturePermissions(featureId); },
         },
       ]
     );
@@ -296,7 +298,7 @@ export class ContextPermissionManager {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Open Settings',
-          onPress: () => Linking.openSettings(),
+          onPress: () => { void Linking.openSettings(); },
         },
       ]
     );
@@ -327,7 +329,7 @@ export class ContextPermissionManager {
    */
   public clearPermissionCache(): void {
     this.permissionCache = null;
-    AsyncStorage.removeItem(PERMISSION_CACHE_KEY);
+    void AsyncStorage.removeItem(PERMISSION_CACHE_KEY);
   }
 
   /**
@@ -370,18 +372,22 @@ export class ContextPermissionManager {
           { text: 'Cancel', style: 'cancel', onPress: () => resolve(success(false)) },
           {
             text: 'Google Calendar',
-            onPress: async () => {
-              const result = await calendarService.connectProvider('google');
-              this.clearPermissionCache();
-              resolve(success(result.success));
+            onPress: () => {
+              void (async () => {
+                const result = await calendarService.connectProvider('google');
+                this.clearPermissionCache();
+                resolve(success(result.success));
+              })();
             },
           },
           {
             text: 'Microsoft Calendar',
-            onPress: async () => {
-              const result = await calendarService.connectProvider('microsoft');
-              this.clearPermissionCache();
-              resolve(success(result.success));
+            onPress: () => {
+              void (async () => {
+                const result = await calendarService.connectProvider('microsoft');
+                this.clearPermissionCache();
+                resolve(success(result.success));
+              })();
             },
           },
         ]

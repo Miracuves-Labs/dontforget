@@ -35,7 +35,7 @@ const DEFAULT_SETTINGS: AppSettings = {
  * Settings store using MMKV for fast, synchronous storage
  */
 export class SettingsStore {
-  private mmkv: MMKV;
+  private mmkv: InstanceType<typeof MMKV>;
 
   constructor() {
     this.mmkv = new MMKV({ id: 'dontforget-settings' });
@@ -45,7 +45,7 @@ export class SettingsStore {
    * Get all settings
    */
   getSettings(): AppSettings {
-    const userId = this.mmkv.getString('userId') as ULID | undefined;
+    const userId = this.mmkv.getString('userId');
     const settings: AppSettings = {
       timezone: (this.mmkv.getString('timezone') as Timezone) ?? DEFAULT_SETTINGS.timezone,
       defaultSnoozeMinutes: this.mmkv.getNumber('defaultSnoozeMinutes') ?? DEFAULT_SETTINGS.defaultSnoozeMinutes,
@@ -90,7 +90,7 @@ export class SettingsStore {
    * Get user ID
    */
   getUserId(): ULID | undefined {
-    return this.mmkv.getString('userId') as ULID | undefined;
+    return this.mmkv.getString('userId');
   }
 
   /**

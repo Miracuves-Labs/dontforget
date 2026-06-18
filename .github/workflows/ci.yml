@@ -60,7 +60,7 @@ jobs:
     needs: install
     strategy:
       matrix:
-        workspace: ['@dontforget/shared', '@dontforget/server']
+        workspace: ['@dontforget/shared', '@dontforget/server', '@dontforget/web']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -219,8 +219,10 @@ jobs:
         run: pnpm --filter ${{ matrix.workspace }} test --coverage
 
       - name: Upload coverage reports
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v4
         with:
-          directory: ./packages/${{ matrix.workspace }}/coverage
+          # Coverage is emitted under each workspace, not under packages/.
+          directory: ${{ contains(matrix.workspace, 'shared') && './packages/shared/coverage' || contains(matrix.workspace, 'server') && './apps/server/coverage' || './apps/mobile/coverage' }}
           flags: ${{ matrix.workspace }}
           name: ${{ matrix.workspace }}-coverage
+          token: ${{ secrets.CODECOV_TOKEN }}

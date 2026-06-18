@@ -9,8 +9,7 @@
  * - Automatic time suggestions to avoid conflicts
  */
 
-import { authorize, refresh } from 'react-native-app-auth';
-import type { AuthConfiguration, AuthorizeResult, RefreshResult } from 'react-native-app-auth';
+import * as AppAuth from 'react-native-app-auth';
 import * as Keychain from 'react-native-keychain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import dayjs from 'dayjs';
@@ -51,7 +50,7 @@ export interface ConflictDetectionResult {
 }
 
 // OAuth configurations
-const GOOGLE_CONFIG: AuthConfiguration = {
+const GOOGLE_CONFIG: AppAuth.AuthConfiguration = {
   issuer: 'https://accounts.google.com',
   clientId: 'YOUR_GOOGLE_CLIENT_ID', // Replace with actual client ID
   redirectUrl: 'com.dontforget://oauth/google',
@@ -62,7 +61,7 @@ const GOOGLE_CONFIG: AuthConfiguration = {
   },
 };
 
-const MICROSOFT_CONFIG: AuthConfiguration = {
+const MICROSOFT_CONFIG: AppAuth.AuthConfiguration = {
   issuer: 'https://login.microsoftonline.com/common/v2.0',
   clientId: 'YOUR_MICROSOFT_CLIENT_ID', // Replace with actual client ID
   redirectUrl: 'com.dontforget://oauth/microsoft',
@@ -113,7 +112,7 @@ export class CalendarService {
       console.log(`📅 Connecting to ${providerId} calendar...`);
 
       const config = providerId === 'google' ? GOOGLE_CONFIG : MICROSOFT_CONFIG;
-      const authResult = await authorize(config);
+      const authResult = await AppAuth.authorize(config);
 
       if (authResult.accessToken) {
         // Store tokens securely
@@ -233,7 +232,7 @@ export class CalendarService {
 
       // Fetch from Google Calendar
       if (await this.isProviderConnected('google')) {
-        const googleSlots = await this.fetchGoogleBusySlots(now.toISOString() as ISODateTime, endTime.toISOString() as ISODateTime);
+        const googleSlots = await this.fetchGoogleBusySlots(now.toISOString(), endTime.toISOString());
         if (googleSlots.success) {
           allBusySlots.push(...googleSlots.data);
         }
@@ -241,7 +240,7 @@ export class CalendarService {
 
       // Fetch from Microsoft Calendar
       if (await this.isProviderConnected('microsoft')) {
-        const microsoftSlots = await this.fetchMicrosoftBusySlots(now.toISOString() as ISODateTime, endTime.toISOString() as ISODateTime);
+        const microsoftSlots = await this.fetchMicrosoftBusySlots(now.toISOString(), endTime.toISOString());
         if (microsoftSlots.success) {
           allBusySlots.push(...microsoftSlots.data);
         }
@@ -282,7 +281,7 @@ export class CalendarService {
     }
   }
 
-  private async storeTokens(providerId: 'google' | 'microsoft', authResult: AuthorizeResult | RefreshResult): Promise<void> {
+  private async storeTokens(providerId: 'google' | 'microsoft', authResult: AppAuth.AuthorizeResult | AppAuth.RefreshResult): Promise<void> {
     // Store access token in keychain (more secure)
     await Keychain.setInternetCredentials(
       `${KEYCHAIN_SERVICE}_${providerId}`,
@@ -334,7 +333,7 @@ export class CalendarService {
       }
 
       const config = providerId === 'google' ? GOOGLE_CONFIG : MICROSOFT_CONFIG;
-      const refreshResult = await refresh(config, {
+      const refreshResult = await AppAuth.refresh(config, {
         refreshToken,
       });
 
@@ -450,7 +449,6 @@ export class CalendarService {
   ): Promise<ISODateTime[]> {
     const suggestions: ISODateTime[] = [];
     const originalDayjs = dayjs(originalTime);
-    const userTz = settingsStore.getTimezone();
 
     // Search for alternatives within the same day first
     const dayStart = originalDayjs.startOf('day').hour(9); // Start at 9 AM
@@ -473,7 +471,7 @@ export class CalendarService {
       });
 
       if (!hasConflict) {
-        suggestions.push(current.toISOString() as ISODateTime);
+        suggestions.push(current.toISOString());
         
         // Limit to 3 suggestions
         if (suggestions.length >= 3) {

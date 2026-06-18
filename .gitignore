@@ -16,9 +16,6 @@ coverage/
 .vscode/
 
 # GitHub Actions: Lint, build, test workflows
-apps/
-apps/
-apps/server/
 node_modules/
 logs/
 *.db

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { ulid } from 'ulid';
-import type { ISODateTime } from './types';
 import { ISODateTimeSchema } from './types';
 
 /**
@@ -12,7 +11,7 @@ export type ULID = z.infer<typeof ULIDSchema>;
 /**
  * Generate a new ULID
  */
-export const generateULID = (): ULID => ulid() as ULID;
+export const generateULID = (): ULID => ulid();
 
 /**
  * Task Status
@@ -225,7 +224,7 @@ export class NotFoundError extends Error {
 }
 
 export class ValidationError extends Error {
-  constructor(message: string, public issues?: any[]) {
+  constructor(message: string, public issues?: unknown[]) {
     super(message);
     this.name = 'ValidationError';
   }

@@ -1,5 +1,4 @@
-// Jest globals are available in test environment  
-declare const describe: any, it: any, expect: any, beforeEach: any, beforeAll: any, afterAll: any;
+import { describe, it, expect } from '@jest/globals';
 
 import {
   computeNextFireTs,
@@ -34,14 +33,18 @@ describe('Time Utilities', () => {
     });
 
     it('should compute daily recurring reminders correctly', () => {
-      const baseTime = dayjs().hour(9).minute(0).second(0).millisecond(0);
-      const whenTs = toISODateTime(baseTime);
       const rrule = 'FREQ=DAILY;INTERVAL=1';
 
       testTimezones.forEach((tz: string) => {
+        // Construct the scheduled time as 9:00 in the *target* timezone,
+        // not the runtime's local timezone. A reminder set for 9:00 in
+        // America/New_York must keep firing at 9:00 NY across recurrences.
+        const baseTime = dayjs().tz(tz).hour(9).minute(0).second(0).millisecond(0);
+        const whenTs = toISODateTime(baseTime);
+
         const result = computeNextFireTs(whenTs, rrule, tz);
         const nextFire = dayjs(result).tz(tz);
-        
+
         // Result should be a valid date in the future
         expect(nextFire.isValid()).toBe(true);
         expect(nextFire.hour()).toBe(9);

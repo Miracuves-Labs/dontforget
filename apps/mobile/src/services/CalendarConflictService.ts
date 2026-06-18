@@ -15,8 +15,6 @@ import timezone from 'dayjs/plugin/timezone';
 import type { ISODateTime, Result } from '@dontforget/shared';
 import { success, error, DatabaseError } from '@dontforget/shared';
 import { calendarService } from './CalendarService';
-import { settingsStore } from '../data/SettingsStore';
-import type { ConflictDetectionResult } from './CalendarService';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -183,13 +181,13 @@ export class CalendarConflictService {
       // Test each candidate time for conflicts
       for (const candidateTime of candidateTimes) {
         const conflictResult = await calendarService.isTimeConflicting(
-          candidateTime.toISOString() as ISODateTime,
+          candidateTime.toISOString(),
           durationMinutes
         );
 
         if (conflictResult.success && !conflictResult.data.hasConflict) {
           console.log('✅ Found alternative time:', candidateTime.format());
-          return success(candidateTime.toISOString() as ISODateTime);
+          return success(candidateTime.toISOString());
         }
       }
 
@@ -318,7 +316,7 @@ export class CalendarConflictService {
       };
 
       if (upcomingBusySlots.length > 0) {
-        result.nextBusyTime = upcomingBusySlots[0]!.startTime;
+        result.nextBusyTime = upcomingBusySlots[0].startTime;
       }
 
       return success(result);

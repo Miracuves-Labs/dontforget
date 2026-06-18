@@ -139,22 +139,15 @@ export class VoiceService {
     try {
       console.log('🎤 Requesting voice permissions...');
 
-      let microphoneGranted = false;
-      let speechRecognitionGranted = false;
-
       if (Platform.OS === 'ios') {
         // Request microphone permission
-        const micResult = await request(PERMISSIONS.IOS.MICROPHONE);
-        microphoneGranted = micResult === RESULTS.GRANTED;
+        await request(PERMISSIONS.IOS.MICROPHONE);
 
         // Request speech recognition permission
-        const speechResult = await request(PERMISSIONS.IOS.SPEECH_RECOGNITION);
-        speechRecognitionGranted = speechResult === RESULTS.GRANTED;
+        await request(PERMISSIONS.IOS.SPEECH_RECOGNITION);
       } else if (Platform.OS === 'android') {
         // Request record audio permission
-        const micResult = await request(PERMISSIONS.ANDROID.RECORD_AUDIO);
-        microphoneGranted = micResult === RESULTS.GRANTED;
-        speechRecognitionGranted = microphoneGranted;
+        await request(PERMISSIONS.ANDROID.RECORD_AUDIO);
       }
 
       const finalStatus = await this.checkPermissions();

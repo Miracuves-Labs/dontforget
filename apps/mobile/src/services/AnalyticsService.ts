@@ -31,7 +31,7 @@ export class AnalyticsService {
 
   // Initialize Sentry for crash reporting
   initializeSentry(dsn: string, environment: string = 'development'): void {
-    if (this.sentryInitialized) return;
+    if (this.sentryInitialized) {return;}
 
     try {
       Sentry.init({
@@ -54,7 +54,7 @@ export class AnalyticsService {
 
   // Initialize PostHog for product analytics
   async initializePostHog(apiKey: string, host: string = 'https://app.posthog.com'): Promise<void> {
-    if (this.posthogInitialized) return;
+    if (this.posthogInitialized) {return;}
 
     try {
       this.posthog = new PostHog(apiKey, {
@@ -111,7 +111,7 @@ export class AnalyticsService {
     });
 
     if (this.posthogInitialized && this.posthog) {
-      this.posthog.screen(screenName, properties);
+      void this.posthog.screen(screenName, properties);
     }
   }
 

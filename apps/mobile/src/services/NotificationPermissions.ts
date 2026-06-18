@@ -222,9 +222,9 @@ export class NotificationPermissions {
           text: 'Settings',
           onPress: () => {
             if (Platform.OS === 'ios') {
-              Linking.openURL('app-settings:');
+              void Linking.openURL('app-settings:');
             } else {
-              openSettings();
+              void openSettings();
             }
           },
         },

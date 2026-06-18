@@ -66,13 +66,18 @@ describe('TaskRepo', () => {
       const taskData = createTestTask(testEnv.testUserId);
       const createResult = await testEnv.taskRepo.create(taskData);
       expect(createResult.success).toBe(true);
-      
+
       if (createResult.success) {
+        // Bump the clock past the create timestamp so the updatedAt
+        // comparison is deterministic even when now() has millisecond
+        // resolution and both calls land in the same tick.
+        await new Promise((resolve) => setTimeout(resolve, 2));
+
         const result = await testEnv.taskRepo.update(createResult.data.id, {
           title: 'Updated Task Title',
           priority: 2,
         });
-        
+
         expect(result.success).toBe(true);
         if (result.success) {
           expect(result.data.title).toBe('Updated Task Title');
@@ -84,9 +89,9 @@ describe('TaskRepo', () => {
 
     it('should return error for non-existent task', async () => {
       const fakeId = 'fake-id' as any;
-      
+
       const result = await testEnv.taskRepo.update(fakeId, { title: 'New Title' });
-      
+
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error).toBeInstanceOf(NotFoundError);

@@ -16,13 +16,13 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
-import { toISODateTime } from '@dontforget/shared';
-import type { ISODateTime, Reminder, ULID } from '@dontforget/shared';
+import type { ISODateTime, Reminder } from '@dontforget/shared';
 import { NotificationService } from './NotificationService';
 import { SchedulingEngine } from './SchedulingEngine';
 import type { SchedulingResult } from './SchedulingEngine';
 import { ReminderRepo } from '../data/repos/ReminderRepo';
 import { TaskRepo } from '../data/repos/TaskRepo';
+import notifee from '@notifee/react-native';
 
 // Initialize dayjs plugins
 dayjs.extend(utc);
@@ -224,7 +224,6 @@ export class NotificationSchedulingService {
 
       // Cancel all existing trigger notifications first
       try {
-        const notifee = require('@notifee/react-native').default;
         const notifications = await notifee.getTriggerNotifications();
         for (const { notification } of notifications) {
           if (notification.id) {

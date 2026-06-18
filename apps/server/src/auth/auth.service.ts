@@ -1,15 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { Device } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSessionDto, AuthProvider } from './dto/create-session.dto';
 import { OAuth2Client } from 'google-auth-library';
 import * as appleSignin from 'node-apple-signin';
 
+interface SessionUser {
+  id: string;
+  email: string;
+  name: string | null;
+}
+
 interface SessionResult {
   success: boolean;
   data?: {
     token: string;
-    user: any;
+    user: SessionUser;
     expiresAt: Date;
   };
   error?: string;
@@ -174,7 +181,7 @@ export class AuthService {
     return user;
   }
 
-  async registerDevice(userId: string, deviceId: string): Promise<{ success: boolean; data?: any; error?: string }> {
+  async registerDevice(userId: string, deviceId: string): Promise<{ success: boolean; data?: { device: Device }; error?: string }> {
     try {
       const device = await this.prisma.device.upsert({
         where: { id: deviceId },

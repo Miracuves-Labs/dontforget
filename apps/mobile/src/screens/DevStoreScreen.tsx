@@ -62,19 +62,21 @@ export const DevStoreScreen: React.FC<Props> = ({ navigation }) => {
         {
           text: 'Reset',
           style: 'destructive',
-          onPress: async () => {
-            setIsLoading(true);
-            try {
-              await databaseManager.resetDatabase();
-              settingsStore.reset();
-              await loadStats();
-              Alert.alert('Success', 'Database has been reset');
-            } catch (error) {
-              console.error('Failed to reset database:', error);
-              Alert.alert('Error', 'Failed to reset database');
-            } finally {
-              setIsLoading(false);
-            }
+          onPress: () => {
+            void (async () => {
+              setIsLoading(true);
+              try {
+                await databaseManager.resetDatabase();
+                settingsStore.reset();
+                await loadStats();
+                Alert.alert('Success', 'Database has been reset');
+              } catch (error) {
+                console.error('Failed to reset database:', error);
+                Alert.alert('Error', 'Failed to reset database');
+              } finally {
+                setIsLoading(false);
+              }
+            })();
           },
         },
       ]
@@ -85,7 +87,6 @@ export const DevStoreScreen: React.FC<Props> = ({ navigation }) => {
     setIsLoading(true);
     try {
       const userId = generateULID();
-      const timestamp = now();
       
       // Set user in settings
       settingsStore.setUserId(userId);
@@ -122,7 +123,7 @@ export const DevStoreScreen: React.FC<Props> = ({ navigation }) => {
           priority: 1,
         });
 
-        const task3Result = await taskRepo.create({
+        await taskRepo.create({
           userId,
           listId: list2Result.data.id,
           title: 'Call dentist',
@@ -225,7 +226,7 @@ export const DevStoreScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   useEffect(() => {
-    loadStats();
+    void loadStats();
   }, []);
 
   return (
@@ -382,71 +383,40 @@ export const DevStoreScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  actionButton: {
+    alignItems: 'center',
+    borderRadius: 8,
+    marginBottom: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
   container: {
-    flex: 1,
     backgroundColor: '#f8fafc',
+    flex: 1,
   },
   content: {
     flex: 1,
     padding: 16,
   },
-  section: {
-    backgroundColor: '#fff',
-    marginBottom: 16,
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  dangerButton: {
+    backgroundColor: '#dc2626',
   },
-  sectionTitle: {
-    fontSize: 18,
+  dangerButtonText: {
+    color: '#fff',
+    fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 12,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  statItem: {
-    alignItems: 'center',
-    minWidth: 60,
-    flex: 1,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#3b82f6',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 4,
   },
   emptyText: {
-    fontSize: 16,
     color: '#9ca3af',
-    textAlign: 'center',
+    fontSize: 16,
     padding: 20,
+    textAlign: 'center',
   },
-  settingsInfo: {
-    gap: 8,
-  },
-  settingItem: {
+  infoText: {
+    color: '#6b7280',
     fontSize: 14,
-    color: '#374151',
-    fontFamily: 'monospace',
-  },
-  actionButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    marginBottom: 12,
-    alignItems: 'center',
+    lineHeight: 20,
+    marginBottom: 8,
   },
   primaryButton: {
     backgroundColor: '#3b82f6',
@@ -464,18 +434,49 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-  dangerButton: {
-    backgroundColor: '#dc2626',
+  section: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    elevation: 3,
+    marginBottom: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
-  dangerButtonText: {
-    color: '#fff',
-    fontSize: 16,
+  sectionTitle: {
+    color: '#1f2937',
+    fontSize: 18,
     fontWeight: '600',
+    marginBottom: 12,
   },
-  infoText: {
+  settingItem: {
+    color: '#374151',
+    fontFamily: 'monospace',
     fontSize: 14,
+  },
+  settingsInfo: {
+    gap: 8,
+  },
+  statItem: {
+    alignItems: 'center',
+    flex: 1,
+    minWidth: 60,
+  },
+  statLabel: {
     color: '#6b7280',
-    lineHeight: 20,
-    marginBottom: 8,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  statValue: {
+    color: '#3b82f6',
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
   },
 });

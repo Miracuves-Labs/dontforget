@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import {
   ReminderSchema,
   CreateReminderSchema,
@@ -131,7 +132,7 @@ export class ReminderRepo {
       // Keep updatedAt monotonic even for same-tick updates in tests/runtime.
       const currentTimestamp = now();
       const updatedAt = currentTimestamp === existing.data.updatedAt
-        ? (new Date(Date.parse(currentTimestamp) + 1).toISOString() as ISODateTime)
+        ? (new Date(Date.parse(currentTimestamp) + 1).toISOString())
         : currentTimestamp;
 
       // Build update query dynamically
@@ -322,7 +323,7 @@ export class ReminderRepo {
     try {
       const currentTime = now();
       // Use dayjs to add hours for proper timezone handling
-      const endTime = require('dayjs')(currentTime).tz(userTimezone).add(hours, 'hour').toISOString();
+      const endTime = dayjs(currentTime).tz(userTimezone).add(hours, 'hour').toISOString();
       
       const result = await this.db.execute(
         'SELECT * FROM reminders WHERE nextFireTs BETWEEN ? AND ? ORDER BY nextFireTs ASC',
@@ -353,7 +354,7 @@ export class ReminderRepo {
       const reminderNextFireTs = Date.parse(reminder.nextFireTs);
       const rescheduleFrom = Date.parse(firedAt) > reminderNextFireTs
         ? firedAt
-        : (new Date(reminderNextFireTs + 1).toISOString() as ISODateTime);
+        : (new Date(reminderNextFireTs + 1).toISOString());
       
       // Compute next fire time for recurring reminders
       const nextFireTs = updateNextFireTs(

@@ -5,17 +5,17 @@ import {
 import { notificationService } from '../NotificationService';
 import { SnoozeUtilities } from '../SnoozeUtilities';
 
-var mockTaskRepo = {
+const mockTaskRepo = {
   findById: jest.fn(),
   update: jest.fn(),
 };
 
-var mockReminderRepo = {
+const mockReminderRepo = {
   findById: jest.fn(),
   update: jest.fn(),
 };
 
-var mockSchedulingEngine = {
+const mockSchedulingEngine = {
   calculateNextFireTs: jest.fn(),
 };
 

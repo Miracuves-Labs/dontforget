@@ -336,10 +336,10 @@ export class SnoozeUtilities {
     // Add other common presets
     const commonPresets = ['15m', '1h', 'tonight', 'tomorrow_morning'];
     for (const presetValue of commonPresets) {
-      if (suggestions.length >= count) break;
+      if (suggestions.length >= count) {break;}
       
       // Skip if it's the same as smart choice
-      if (presetValue === smartChoice.option.value) continue;
+      if (presetValue === smartChoice.option.value) {continue;}
 
       const preset = presets.find(p => p.value === presetValue);
       if (preset) {

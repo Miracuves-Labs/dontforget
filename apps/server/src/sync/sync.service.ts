@@ -282,7 +282,8 @@ export class SyncService {
   }
 
   private async notifySharedListMembers(listId: string, excludeUserId: string): Promise<void> {
-    if (!this.notificationsService) return;
+    const notifications = this.notificationsService;
+    if (!notifications) {return;}
     try {
       const members = await this.prisma.sharedListMember.findMany({
         where: { listId, userId: { not: excludeUserId } },
@@ -290,7 +291,7 @@ export class SyncService {
       });
       await Promise.allSettled(
         members.map(m =>
-          this.notificationsService!.sendPush(m.userId, 'List updated', 'A shared list was updated.'),
+          notifications.sendPush(m.userId, 'List updated', 'A shared list was updated.'),
         ),
       );
     } catch {

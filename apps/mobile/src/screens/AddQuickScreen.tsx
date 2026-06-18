@@ -28,7 +28,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { settingsStore } from '../data/SettingsStore';
 import { SyncService } from '../services/SyncService';
-import { TagStore, type Tag } from '../services/TagStore';
+import type { Tag } from '../services/TagStore';
 import { TagChip } from '../components/TagChip';
 import { TagSelector } from '../components/TagSelector';
 
@@ -121,7 +121,7 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
       }
     };
 
-    initServices();
+    void initServices();
 
     // Cleanup on unmount
     return () => {
@@ -136,24 +136,26 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
 
-    const timeoutId = setTimeout(async () => {
-      setIsLoading(true);
-      try {
-        const result = await taskCreationService.previewCreation(
-          reminderText,
-          timezone,
-        );
-        if (result.success && result.preview) {
-          setPreview(result.preview);
-        } else {
+    const timeoutId = setTimeout(() => {
+      void (async () => {
+        setIsLoading(true);
+        try {
+          const result = await taskCreationService.previewCreation(
+            reminderText,
+            timezone,
+          );
+          if (result.success && result.preview) {
+            setPreview(result.preview);
+          } else {
+            setPreview(null);
+          }
+        } catch (error) {
+          console.error('Preview error:', error);
           setPreview(null);
+        } finally {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error('Preview error:', error);
-        setPreview(null);
-      } finally {
-        setIsLoading(false);
-      }
+      })();
     }, 500); // 500ms debounce
 
     return () => clearTimeout(timeoutId);
@@ -208,7 +210,7 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
 
       if (result.success) {
         // Apply selected tag IDs to the created task.
-        let syncTask = result.data?.task;
+        let syncTask = result.task;
         if (syncTask && selectedTags.length > 0) {
           const sm = ServiceManager.getInstance();
           const updateResult = await sm.getTaskRepo().update(syncTask.id, {
@@ -222,7 +224,7 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
         // Push to server in background (fire-and-forget) so the UI stays fast.
         // Only attempt when the user is signed in; silently log sync errors.
         if (isAuthenticated && syncTask) {
-          const reminders = result.data?.reminders ?? [];
+          const reminders = result.reminder ? [result.reminder] : [];
           SyncService.getInstance()
             .pushSync({ tasks: [syncTask], lists: [], reminders })
             .catch((err: unknown) => {
@@ -338,11 +340,11 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleVoiceButtonPress = () => {
     if (voiceState === 'listening') {
-      stopVoiceInput();
+      void stopVoiceInput();
     } else if (voiceState === 'processing') {
-      cancelVoiceInput();
+      void cancelVoiceInput();
     } else {
-      startVoiceInput();
+      void startVoiceInput();
     }
   };
 
@@ -627,84 +629,84 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f8fafc',
+    flex: 1,
   },
   content: {
     flex: 1,
     padding: 20,
   },
   title: {
+    color: '#1f2937',
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#1f2937',
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
     color: '#6b7280',
-    marginBottom: 32,
+    fontSize: 16,
     lineHeight: 22,
+    marginBottom: 32,
   },
   inputContainer: {
-    position: 'relative',
     marginBottom: 20,
+    position: 'relative',
   },
   textInput: {
-    flex: 1,
     backgroundColor: '#fff',
+    borderColor: '#d1d5db',
     borderRadius: 12,
-    padding: 16,
+    borderWidth: 1,
+    flex: 1,
     fontSize: 16,
     minHeight: 120,
-    borderColor: '#d1d5db',
-    borderWidth: 1,
+    padding: 16,
     textAlignVertical: 'top',
   },
   loadingContainer: {
     position: 'absolute',
-    top: 12,
     right: 12,
+    top: 12,
   },
   previewContainer: {
     marginBottom: 24,
   },
   previewTitle: {
+    color: '#1f2937',
     fontSize: 18,
     fontWeight: '600',
-    color: '#1f2937',
     marginBottom: 12,
   },
   previewCard: {
     backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
     borderColor: '#e5e7eb',
+    borderRadius: 12,
     borderWidth: 1,
+    elevation: 2,
+    padding: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
-    elevation: 2,
   },
   taskPreview: {
     marginBottom: 12,
   },
   taskTitle: {
+    color: '#1f2937',
     fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
     marginBottom: 8,
   },
   taskMeta: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     gap: 12,
   },
   priorityBadge: {
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
   },
   priorityText: {
     color: '#fff',
@@ -712,76 +714,76 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   dueDateText: {
-    fontSize: 14,
     color: '#6b7280',
+    fontSize: 14,
   },
   reminderPreview: {
-    paddingTop: 12,
     borderTopColor: '#e5e7eb',
     borderTopWidth: 1,
+    paddingTop: 12,
   },
   reminderTitle: {
+    color: '#1f2937',
     fontSize: 14,
     fontWeight: '600',
-    color: '#1f2937',
     marginBottom: 4,
   },
   reminderTime: {
-    fontSize: 14,
     color: '#6b7280',
+    fontSize: 14,
     marginBottom: 4,
   },
   reminderRepeat: {
-    fontSize: 12,
     color: '#10b981',
+    fontSize: 12,
     marginBottom: 8,
   },
   upcomingContainer: {
     marginTop: 4,
   },
   upcomingTitle: {
-    fontSize: 12,
     color: '#6b7280',
+    fontSize: 12,
     marginBottom: 4,
   },
   upcomingItem: {
-    fontSize: 12,
     color: '#6b7280',
+    fontSize: 12,
     marginLeft: 8,
   },
   examplesContainer: {
     marginBottom: 32,
   },
   examplesTitle: {
+    color: '#1f2937',
     fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
     marginBottom: 12,
   },
   exampleItem: {
     backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 8,
     borderColor: '#e5e7eb',
+    borderRadius: 8,
     borderWidth: 1,
+    marginBottom: 8,
+    padding: 12,
   },
   exampleText: {
-    fontSize: 14,
     color: '#6b7280',
+    fontSize: 14,
   },
   buttonContainer: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 'auto',
     marginBottom: 20,
+    marginTop: 'auto',
   },
   button: {
-    flex: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
     alignItems: 'center',
+    borderRadius: 12,
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
   saveButton: {
     backgroundColor: '#10b981',
@@ -804,20 +806,20 @@ const styles = StyleSheet.create({
   },
   // Voice input styles
   inputRow: {
-    flexDirection: 'row',
     alignItems: 'flex-start',
+    flexDirection: 'row',
     gap: 12,
   },
   voiceButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#f3f4f6',
-    borderWidth: 1,
-    borderColor: '#d1d5db',
     alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+    borderColor: '#d1d5db',
+    borderRadius: 24,
+    borderWidth: 1,
+    height: 48,
     justifyContent: 'center',
     marginTop: 8,
+    width: 48,
   },
   voiceButtonListening: {
     backgroundColor: '#fef3c7',
@@ -835,26 +837,26 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
   partialTranscriptContainer: {
+    alignItems: 'center',
     backgroundColor: '#f0f8ff',
     borderRadius: 8,
-    padding: 12,
-    marginTop: 8,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: 8,
+    padding: 12,
   },
   partialTranscriptText: {
+    color: '#1f2937',
     flex: 1,
     fontSize: 14,
-    color: '#1f2937',
     fontStyle: 'italic',
     marginRight: 12,
   },
   cancelVoiceButton: {
     backgroundColor: '#ef4444',
+    borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6,
   },
   cancelVoiceText: {
     color: '#fff',
@@ -865,25 +867,25 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tagsHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 8,
   },
   tagsLabel: {
+    color: '#374151',
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
   },
   addTagButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     backgroundColor: '#eff6ff',
     borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   addTagButtonText: {
-    fontSize: 13,
     color: '#3b82f6',
+    fontSize: 13,
     fontWeight: '600',
   },
   tagsChipsRow: {

@@ -33,13 +33,13 @@ export class SubscriptionService {
   }
 
   async initialize(apiKey: string): Promise<void> {
-    if (this.isInitialized) return;
+    if (this.isInitialized) {return;}
 
     try {
       if (Platform.OS === 'ios') {
-        await Purchases.configure({ apiKey });
+        Purchases.configure({ apiKey });
       } else if (Platform.OS === 'android') {
-        await Purchases.configure({ apiKey });
+        Purchases.configure({ apiKey });
       }
 
       // Set log level for debugging

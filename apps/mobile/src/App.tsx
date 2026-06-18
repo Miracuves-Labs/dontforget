@@ -67,7 +67,7 @@ const HomeScreen = () => {
       }
 
       Alert.alert('Backend Connection Failed ❌', errorMessage, [
-        { text: 'Retry', onPress: testBackendConnection },
+        { text: 'Retry', onPress: () => { void testBackendConnection(); } },
         { text: 'OK', style: 'cancel' },
       ]);
     } finally {
@@ -78,7 +78,7 @@ const HomeScreen = () => {
   // Auto-test connection on app start
   useEffect(() => {
     if (CONFIG.DEV_TOOLS.SHOW_NETWORK_INDICATOR) {
-      testBackendConnection();
+      void testBackendConnection();
     }
   }, []);
 
@@ -179,7 +179,7 @@ const HomeScreen = () => {
         </View>
       </View>
 
-      {CONFIG.DEV_TOOLS.SHOW_DEBUG_INFO && (
+      {CONFIG.UI.SHOW_DEBUG_INFO && (
         <View style={styles.debugInfo}>
           <Text style={styles.debugTitle}>Debug Information</Text>
           <Text style={styles.debugText}>
@@ -209,61 +209,26 @@ const App: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-    paddingHorizontal: 20,
-  },
-  header: {
-    alignItems: 'center',
-    paddingTop: 60,
-    paddingBottom: 30,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#1a1a1a',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#6c757d',
-    marginBottom: 20,
-  },
-  debugBadge: {
-    backgroundColor: '#ffc107',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  debugText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#212529',
-  },
-  testSection: {
-    marginBottom: 40,
-  },
   button: {
     backgroundColor: '#007AFF',
+    borderRadius: 12,
+    elevation: 3,
+    marginBottom: 20,
     paddingHorizontal: 30,
     paddingVertical: 16,
-    borderRadius: 12,
-    marginBottom: 20,
     shadowColor: '#007AFF',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
-    elevation: 3,
+  },
+  buttonContent: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
   buttonDisabled: {
     backgroundColor: '#adb5bd',
     shadowOpacity: 0,
-  },
-  buttonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   buttonText: {
     color: '#fff',
@@ -271,74 +236,109 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  container: {
+    backgroundColor: '#f8f9fa',
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  debugBadge: {
+    backgroundColor: '#ffc107',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  debugInfo: {
+    backgroundColor: '#212529',
+    borderRadius: 12,
+    marginTop: 20,
+    padding: 16,
+  },
+  debugText: {
+    color: '#212529',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  debugTitle: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  header: {
+    alignItems: 'center',
+    paddingBottom: 30,
+    paddingTop: 60,
+  },
   loader: {
     marginRight: 8,
   },
+  sectionTitle: {
+    color: '#495057',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
   serverInfoCard: {
     backgroundColor: '#ffffff',
-    padding: 16,
+    borderColor: '#e9ecef',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    elevation: 2,
+    padding: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
-    elevation: 2,
-  },
-  serverInfoTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#495057',
-    marginBottom: 8,
   },
   serverInfoText: {
-    fontSize: 14,
     color: '#6c757d',
+    fontSize: 14,
     marginBottom: 4,
+  },
+  serverInfoTitle: {
+    color: '#495057',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
   },
   statusContainer: {
     marginBottom: 30,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#495057',
-    marginBottom: 16,
-  },
   statusGrid: {
     backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
     borderColor: '#e9ecef',
-  },
-  statusItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 16,
   },
   statusIcon: {
     fontSize: 18,
     marginRight: 12,
-    width: 24,
     textAlign: 'center',
+    width: 24,
+  },
+  statusItem: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    marginBottom: 12,
   },
   statusText: {
-    fontSize: 14,
     color: '#495057',
     flex: 1,
-  },
-  debugInfo: {
-    backgroundColor: '#212529',
-    padding: 16,
-    borderRadius: 12,
-    marginTop: 20,
-  },
-  debugTitle: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
+  },
+  subtitle: {
+    color: '#6c757d',
+    fontSize: 16,
+    marginBottom: 20,
+  },
+  testSection: {
+    marginBottom: 40,
+  },
+  title: {
+    color: '#1a1a1a',
+    fontSize: 32,
+    fontWeight: 'bold',
     marginBottom: 8,
   },
 });

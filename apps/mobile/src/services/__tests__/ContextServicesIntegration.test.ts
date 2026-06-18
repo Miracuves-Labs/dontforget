@@ -174,7 +174,7 @@ const createLocationTestSuite = (): TestSuite => {
           mockLocation.clearAllRegions();
           
           const result = mockLocation.startMonitoring('test1', 37.7749, -122.4194, 100);
-          if (!result.success) return false;
+          if (!result.success) {return false;}
           
           const regions = mockLocation.getMonitoredRegions();
           return regions.length === 1 && regions[0]?.identifier === 'test1';
@@ -307,10 +307,10 @@ const createVoiceTestSuite = (): TestSuite => {
         testFunction: async () => {
           mockVoice.reset();
           
-          if (mockVoice.getState() !== 'inactive') return false;
+          if (mockVoice.getState() !== 'inactive') {return false;}
           
           await mockVoice.startListening();
-          if (mockVoice.getState() !== 'listening') return false;
+          if (mockVoice.getState() !== 'listening') {return false;}
           
           await mockVoice.stopListening();
           return mockVoice.getState() === 'inactive';
@@ -428,7 +428,7 @@ const createIntegrationTestSuite = (): TestSuite => {
 /**
  * Test runner function
  */
-const runContextServiceTests = async (): Promise<{
+export const runContextServiceTests = async (): Promise<{
   totalTests: number;
   passedTests: number;
   failedTests: number;

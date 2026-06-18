@@ -50,7 +50,7 @@ describe('ReminderRepo', () => {
       name: 'Test List',
       sortOrder: 0,
     });
-    if (!listResult.success) throw listResult.error;
+    if (!listResult.success) {throw listResult.error;}
     testList = listResult.data;
 
     const taskResult = await taskRepo.create({
@@ -60,7 +60,7 @@ describe('ReminderRepo', () => {
       status: 'pending',
       priority: 1,
     });
-    if (!taskResult.success) throw taskResult.error;
+    if (!taskResult.success) {throw taskResult.error;}
     testTask = taskResult.data;
   });
 
@@ -183,7 +183,7 @@ describe('ReminderRepo', () => {
 
       const createResult = await reminderRepo.create(reminderData, userTimezone);
       expect(createResult.success).toBe(true);
-      if (!createResult.success) return;
+      if (!createResult.success) {return;}
 
       const findResult = await reminderRepo.findById(createResult.data.id);
 
@@ -378,7 +378,7 @@ describe('ReminderRepo', () => {
 
       const createResult = await reminderRepo.create(reminderData, userTimezone);
       expect(createResult.success).toBe(true);
-      if (!createResult.success) return;
+      if (!createResult.success) {return;}
 
       const deleteResult = await reminderRepo.delete(createResult.data.id);
       expect(deleteResult.success).toBe(true);
@@ -410,7 +410,7 @@ describe('ReminderRepo', () => {
 
       const createResult = await reminderRepo.create(reminderData, userTimezone);
       expect(createResult.success).toBe(true);
-      if (!createResult.success) return;
+      if (!createResult.success) {return;}
 
       const firedAt = now();
       const markResult = await reminderRepo.markFired(createResult.data.id, firedAt, userTimezone);
@@ -436,7 +436,7 @@ describe('ReminderRepo', () => {
 
       const createResult = await reminderRepo.create(reminderData, userTimezone);
       expect(createResult.success).toBe(true);
-      if (!createResult.success) return;
+      if (!createResult.success) {return;}
 
       const firedAt = now();
       const markResult = await reminderRepo.markFired(createResult.data.id, firedAt, userTimezone);

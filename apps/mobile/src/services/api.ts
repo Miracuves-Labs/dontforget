@@ -1,4 +1,4 @@
-import { CONFIG, getApiUrl } from '../config';
+import { CONFIG } from '../config';
 
 // API configuration
 export const API_BASE_URL = CONFIG.API_BASE_URL;

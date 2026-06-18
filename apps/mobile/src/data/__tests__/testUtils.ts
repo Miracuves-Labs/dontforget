@@ -64,7 +64,7 @@ class TestDatabase {
       }
 
       if (condition.includes('listId IS NULL')) {
-        filteredRows = filteredRows.filter(row => row.listId == null);
+        filteredRows = filteredRows.filter(row => row.listId === null);
         continue;
       }
 
@@ -121,7 +121,7 @@ class TestDatabase {
     const insertMatch = normalizedQuery.match(/INSERT INTO (\w+) \([^)]+\) VALUES \([^)]+\)/i);
     if (insertMatch) {
       const tableName = insertMatch[1];
-      if (!tableName) return {};
+      if (!tableName) {return {};}
       const table = this.data.get(tableName) || [];
       
       // Extract column names
