@@ -1,6 +1,6 @@
 import { UserSettingsService } from '../UserSettingsService';
 
-let mockStorage: {
+var mockStorage: {
   set: jest.Mock;
   getString: jest.Mock;
   getBoolean: jest.Mock;

@@ -6,13 +6,13 @@ import { CreateSessionDto, AuthProvider } from './dto/create-session.dto';
 import { OAuth2Client } from 'google-auth-library';
 import * as appleSignin from 'node-apple-signin';
 
-interface SessionUser {
+export interface SessionUser {
   id: string;
   email: string;
   name: string | null;
 }
 
-interface SessionResult {
+export interface SessionResult {
   success: boolean;
   data?: {
     token: string;
