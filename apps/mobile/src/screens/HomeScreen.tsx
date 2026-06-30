@@ -10,7 +10,7 @@ import {
   RefreshControl,
   Animated,
 } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/Swipeable';
+import { Swipeable } from 'react-native-gesture-handler';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { SyncService } from '../services/SyncService';
@@ -139,9 +139,7 @@ export const HomeScreen = ({
   const syncService = SyncService.getInstance();
 
   // Refs for open swipeables — lets us close them programmatically
-  const swipeableRefs = useRef<Map<string, InstanceType<typeof Swipeable>>>(
-    new Map(),
-  );
+  const swipeableRefs = useRef<Map<string, Swipeable>>(new Map());
 
   useLayoutEffect(() => {
     navigation.setOptions({

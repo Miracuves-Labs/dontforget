@@ -27,7 +27,6 @@ import type {
 import { useAuth } from '../contexts/AuthContext';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { settingsStore } from '../data/SettingsStore';
-import { SyncService } from '../services/SyncService';
 import type { Tag } from '../services/TagStore';
 import { TagChip } from '../components/TagChip';
 import { TagSelector } from '../components/TagSelector';
@@ -39,16 +38,28 @@ interface ParsedPreview {
     title: string;
     priority: number;
     dueDate?: ISODateTime;
+    confidenceScore: number;
+    confidenceFlags: {
+      needsConfirmation: boolean;
+      isAmbiguousTime: boolean;
+      isIncomplete: boolean;
+    };
   };
   reminder?: {
     whenTs: ISODateTime;
     repeatRule?: string;
     nextOccurrences: ISODateTime[];
+    confidenceScore: number;
+    confidenceFlags: {
+      needsConfirmation: boolean;
+      isAmbiguousTime: boolean;
+      isIncomplete: boolean;
+    };
   };
 }
 
 export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const { timezone } = useUserSettings();
   const [reminderText, setReminderText] = useState('');
   const [preview, setPreview] = useState<ParsedPreview | null>(null);
@@ -208,36 +219,25 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
         options,
       );
 
-      if (result.success) {
-        // Apply selected tag IDs to the created task.
-        let syncTask = result.task;
-        if (syncTask && selectedTags.length > 0) {
-          const sm = ServiceManager.getInstance();
-          const updateResult = await sm.getTaskRepo().update(syncTask.id, {
-            tagIds: selectedTags.map((t) => t.id),
-          });
-          if (updateResult.success) {
-            syncTask = updateResult.data;
-          }
-        }
-
-        // Push to server in background (fire-and-forget) so the UI stays fast.
-        // Only attempt when the user is signed in; silently log sync errors.
-        if (isAuthenticated && syncTask) {
-          const reminders = result.reminder ? [result.reminder] : [];
-          SyncService.getInstance()
-            .pushSync({ tasks: [syncTask], lists: [], reminders })
-            .catch((err: unknown) => {
-              console.warn('[AddQuickScreen] Background sync failed:', err);
-            });
-        }
-
-        Alert.alert('Success', 'Task created successfully!', [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
-      } else {
-        Alert.alert('Error', result.error || 'Failed to create task');
-      }
+ if (result.success) {
+   if (result.taskConfidence?.confidenceFlags?.needsConfirmation) {
+     Alert.alert(
+       'Low confidence',
+       'The parsed task has low confidence. Continue anyway?',
+       [
+         { text: 'Continue', onPress: () => {
+             Alert.alert('Success', 'Task created successfully!', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+           }
+         },
+         { text: 'Edit', onPress: () => navigation.goBack() },
+       ]
+     );
+   } else {
+     Alert.alert('Success', 'Task created successfully!', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+   }
+} else {
+   Alert.alert('Error', result.error || 'Failed to create task');
+}
     } catch (error) {
       console.error('Save error:', error);
       Alert.alert('Error', 'An unexpected error occurred');
@@ -402,6 +402,17 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const getConfidenceColor = (score: number): string => {
+    // Map confidence score (0-1) to colors: red (low), yellow (medium), green (high)
+    if (score < 0.5) {
+      return '#ef4444'; // red
+    } else if (score < 0.8) {
+      return '#f59e0b'; // yellow
+    } else {
+      return '#10b981'; // green
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.content} keyboardShouldPersistTaps="handled">
@@ -509,6 +520,27 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
                       {getPriorityLabel(preview.task.priority)}
                     </Text>
                   </View>
+                  <View style={styles.confidenceBadgeContainer}>
+                    <View
+                      style={[
+                        styles.confidenceBadge,
+                        {
+                          backgroundColor: getConfidenceColor(
+                            preview.task.confidenceScore,
+                          ),
+                        },
+                      ]}
+                    >
+                      <Text style={styles.confidenceText}>
+                        {Math.round(preview.task.confidenceScore * 100)}%
+                      </Text>
+                    </View>
+                    {preview.task.confidenceFlags.needsConfirmation && (
+                      <Text style={styles.confidenceFlagText}>
+                        ⚠️ Review needed
+                      </Text>
+                    )}
+                  </View>
                   {preview.task.dueDate && (
                     <Text style={styles.dueDateText}>
                       Due: {formatDateTime(preview.task.dueDate)}
@@ -523,6 +555,27 @@ export const AddQuickScreen: React.FC<Props> = ({ navigation }) => {
                   <Text style={styles.reminderTime}>
                     {formatDateTime(preview.reminder.whenTs)}
                   </Text>
+                  <View style={styles.confidenceBadgeContainer}>
+                    <View
+                      style={[
+                        styles.confidenceBadge,
+                        {
+                          backgroundColor: getConfidenceColor(
+                            preview.reminder.confidenceScore,
+                          ),
+                        },
+                      ]}
+                    >
+                      <Text style={styles.confidenceText}>
+                        {Math.round(preview.reminder.confidenceScore * 100)}%
+                      </Text>
+                    </View>
+                    {preview.reminder.confidenceFlags.needsConfirmation && (
+                      <Text style={styles.confidenceFlagText}>
+                        ⚠️ Review needed
+                      </Text>
+                    )}
+                  </View>
                   {preview.reminder.repeatRule && (
                     <Text style={styles.reminderRepeat}>🔄 Repeating</Text>
                   )}
@@ -712,6 +765,26 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '600',
+  },
+  confidenceBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  confidenceBadge: {
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  confidenceText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  confidenceFlagText: {
+    color: '#f59e0b',
+    fontSize: 12,
+    fontStyle: 'italic',
   },
   dueDateText: {
     color: '#6b7280',

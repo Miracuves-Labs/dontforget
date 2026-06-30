@@ -20,6 +20,12 @@ export interface ParsedTask {
   recurrenceRule?: string | undefined;
   recurrenceDescription?: string | undefined;
   priority: number;
+  confidenceScore: number;
+  confidenceFlags: {
+    needsConfirmation: boolean;
+    isAmbiguousTime: boolean;
+    isIncomplete: boolean;
+  };
 }
 
 /**
@@ -98,6 +104,8 @@ export class NaturalLanguageParser {
       recurrenceRule,
       recurrenceDescription: recurrencePattern?.description,
       priority,
+      confidenceScore: this.calculateConfidenceScore(cleanInput, chronoResults, recurrencePattern),
+      confidenceFlags: this.calculateConfidenceFlags(cleanInput, chronoResults, recurrencePattern),
     };
   }
 
@@ -441,4 +449,68 @@ export class NaturalLanguageParser {
     if (j === 3 && k !== 13) {return 'rd';}
     return 'th';
   }
+  /**
+   * Calculate confidence score (0-1) based on parsing quality
+   */
+  private calculateConfidenceScore(
+    input: string,
+    chronoResults: { start?: { date: () => Date } }[],
+    recurrencePattern: RecurrencePattern | null
+  ): number {
+    let score = 1.0;
+    
+    // No time reference found
+    if (!chronoResults.length && !recurrencePattern) {
+      score *= 0.3;
+    }
+    
+    // Check for ambiguous time references
+    const ambiguousPatterns = [
+      /call\s+sometime/i,
+      /sometime\s+today/i,
+      /later/i,
+      /when i can/i,
+      /eventually/i
+    ];
+    if (ambiguousPatterns.some(p => p.test(input))) {
+      score *= 0.5;
+    }
+    
+    // Very short input
+    if (input.trim().split(/\s+/).length < 3) {
+      score *= 0.7;
+    }
+    
+    // Vague date references without time
+    const hasVagueDate = /today|tomorrow|tonight/i.test(input);
+    const hasTimePattern = /\b\d{1,2}(?::\d{2})?\s*(am|pm)?\b/i.test(input);
+    if (hasVagueDate && !hasTimePattern) {
+      score *= 0.6;
+    }
+    
+    return Math.max(0.1, Math.min(1.0, score));
+  }
+
+  /**
+   * Calculate confidence flags for parsing decisions
+   */
+  private calculateConfidenceFlags(
+    input: string,
+    _chronoResults: { start?: { date: () => Date } }[],
+    _recurrencePattern: RecurrencePattern | null
+  ): { needsConfirmation: boolean; isAmbiguousTime: boolean; isIncomplete: boolean } {
+    const isAmbiguousTime = [
+      /call\s+sometime/i,
+      /sometime\s+today/i,
+      /later/i,
+      /when i can/i,
+      /eventually/i,
+    ].some(p => p.test(input));
+    
+    const isIncomplete = input.trim().split(/\s+/).length < 2;
+    const needsConfirmation = isAmbiguousTime || isIncomplete || !_chronoResults.length;
+    
+    return { needsConfirmation, isAmbiguousTime, isIncomplete };
+  }
+
 }

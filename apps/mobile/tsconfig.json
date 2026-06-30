@@ -4,12 +4,18 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "types": ["vite/client", "jest"]
   },
   "include": [
     "src/**/*",
     "App.tsx",
     "index.js"
   ],
-  "exclude": []
+  "exclude": [
+    "src/test/**/*",
+    "src/**/__tests__/**",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ]
 }

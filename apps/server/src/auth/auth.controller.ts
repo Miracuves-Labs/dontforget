@@ -2,16 +2,22 @@ import {
   Controller,
   Post,
   Body,
-  HttpStatus,
-  HttpException,
-  Logger,
   Request,
   UseGuards,
+  HttpException,
+  HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthService } from './auth.service';
 import type { AuthenticatedRequest } from './authenticated-request';
 import { CreateSessionDto } from './dto/create-session.dto';
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string | null;
+}
 
 @Controller('auth')
 export class AuthController {

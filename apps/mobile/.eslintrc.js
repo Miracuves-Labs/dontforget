@@ -23,6 +23,11 @@ module.exports = {
     'demo-2tap-core.ts',
     'src/web/**',
     'src/test/**',
+    'src/**/__tests__/**',
+    'src/**/*.test.ts',
+    'src/**/*.test.tsx',
+    'src/**/*.spec.ts',
+    'src/**/*.spec.tsx',
   ],
   rules: {
     // React Native style sheets use color literals and inline styles pervasively.

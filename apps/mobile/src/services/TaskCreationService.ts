@@ -40,6 +40,22 @@ export interface TaskCreationResult {
   success: boolean;
   task?: Task;
   reminder?: Reminder | undefined;
+  taskConfidence?: {
+    confidenceScore: number;
+    confidenceFlags: {
+      needsConfirmation: boolean;
+      isAmbiguousTime: boolean;
+      isIncomplete: boolean;
+    };
+  };
+  reminderConfidence?: {
+    confidenceScore: number;
+    confidenceFlags: {
+      needsConfirmation: boolean;
+      isAmbiguousTime: boolean;
+      isIncomplete: boolean;
+    };
+  };
   parsedData?: ParsedTask;
   error?: string;
 }
@@ -88,7 +104,7 @@ export class TaskCreationService {
           success: false,
           error: `Failed to get list: ${listResult.error.message}`,
           parsedData,
-        };
+        } as TaskCreationResult;
       }
 
       const targetList = listResult.data;
@@ -132,10 +148,18 @@ export class TaskCreationService {
         }
       }
 
-      return {
-        success: true,
-        task,
-        reminder,
+      return { 
+        success: true, 
+        task, 
+        reminder, 
+        taskConfidence: {
+          confidenceScore: parsedData.confidenceScore,
+          confidenceFlags: parsedData.confidenceFlags,
+        },
+        reminderConfidence: reminder ? {
+          confidenceScore: parsedData.confidenceScore,
+          confidenceFlags: parsedData.confidenceFlags,
+        } : undefined,
         parsedData,
       };
     } catch (error) {
@@ -166,11 +190,23 @@ export class TaskCreationService {
         title: string;
         priority: number;
         dueDate?: ISODateTime;
+        confidenceScore: number;
+        confidenceFlags: {
+          needsConfirmation: boolean;
+          isAmbiguousTime: boolean;
+          isIncomplete: boolean;
+        };
       };
       reminder?: {
         whenTs: ISODateTime;
         repeatRule?: string;
         nextOccurrences: ISODateTime[];
+        confidenceScore: number;
+        confidenceFlags: {
+          needsConfirmation: boolean;
+          isAmbiguousTime: boolean;
+          isIncomplete: boolean;
+        };
       };
     };
     error?: string;
@@ -183,18 +219,32 @@ export class TaskCreationService {
           title: string;
           priority: number;
           dueDate?: ISODateTime;
+          confidenceScore: number;
+          confidenceFlags: {
+            needsConfirmation: boolean;
+            isAmbiguousTime: boolean;
+            isIncomplete: boolean;
+          };
         };
         reminder?: {
           whenTs: ISODateTime;
           repeatRule?: string;
           nextOccurrences: ISODateTime[];
+          confidenceScore: number;
+          confidenceFlags: {
+            needsConfirmation: boolean;
+            isAmbiguousTime: boolean;
+            isIncomplete: boolean;
+          };
         };
       } = {
         task: {
           title: parsedData.title,
           priority: parsedData.priority,
           ...(parsedData.datetime && { dueDate: parsedData.datetime }),
-        },
+          confidenceScore: parsedData.confidenceScore,
+          confidenceFlags: parsedData.confidenceFlags,
+        }
       };
 
       if (parsedData.datetime && parsedData.recurrenceRule) {
@@ -209,11 +259,15 @@ export class TaskCreationService {
           whenTs: parsedData.datetime,
           repeatRule: parsedData.recurrenceRule,
           nextOccurrences,
+          confidenceScore: parsedData.confidenceScore,
+          confidenceFlags: parsedData.confidenceFlags,
         };
       } else if (parsedData.datetime) {
         preview.reminder = {
           whenTs: parsedData.datetime,
           nextOccurrences: [parsedData.datetime],
+          confidenceScore: parsedData.confidenceScore,
+          confidenceFlags: parsedData.confidenceFlags,
         };
       }
 

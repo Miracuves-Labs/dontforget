@@ -157,12 +157,14 @@ describe('task-creation integration', () => {
     );
 
     expect(preview.success).toBe(true);
-    if (preview.success && preview.preview?.reminder) {
-      expect(preview.preview.task.title.length).toBeGreaterThan(0);
-      expect(preview.preview.reminder.repeatRule).toBeDefined();
-      expect(preview.preview.reminder.nextOccurrences.length).toBeGreaterThan(
-        0,
-      );
-    }
+        if (preview.success && preview.preview?.reminder) {
+          expect(preview.preview.task.title.length).toBeGreaterThan(0);
+          expect(preview.preview.reminder.repeatRule).toBeDefined();
+          expect(preview.preview.reminder.nextOccurrences.length).toBeGreaterThan(0);
+          expect(preview.preview.task.confidenceScore).toBeGreaterThanOrEqual(0);
+          expect(preview.preview.task.confidenceFlags).toBeDefined();
+          expect(preview.preview.reminder.confidenceScore).toBeGreaterThanOrEqual(0);
+          expect(preview.preview.reminder.confidenceFlags).toBeDefined();
+        }
   });
 });
