@@ -36,6 +36,8 @@ model List {
   description String?
   color       String?
   emoji       String?
+  cover       String?
+  isFavorite  Boolean  @default(false)
   sortOrder   Float    @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

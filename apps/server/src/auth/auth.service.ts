@@ -181,6 +181,45 @@ export class AuthService {
     return user;
   }
 
+  async createDemoSession(): Promise<SessionResult> {
+    try {
+      // Find or create demo user
+      let user = await this.prisma.user.findFirst({
+        where: { email: 'demo@dontforget.app' },
+      });
+
+      if (!user) {
+        user = await this.prisma.user.create({
+          data: {
+            email: 'demo@dontforget.app',
+            name: 'Demo User',
+          },
+        });
+      }
+
+      // Generate JWT
+      const payload = { sub: user.id, email: user.email };
+      const token = this.jwtService.sign(payload, { expiresIn: '30d' });
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+      return {
+        success: true,
+        data: {
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+          },
+          expiresAt,
+        },
+      };
+    } catch (error) {
+      this.logger.error('Failed to create demo session', error);
+      return { success: false, error: 'Demo auth failed' };
+    }
+  }
+
   async registerDevice(userId: string, deviceId: string): Promise<{ success: boolean; data?: { device: Device }; error?: string }> {
     try {
       const device = await this.prisma.device.upsert({

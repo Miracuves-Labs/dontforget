@@ -22,7 +22,6 @@ export class SearchService {
 
     const q = query.slice(0, 200);
 
-    // Fetch the user's lists to scope the search and resolve list names
     const lists = await this.prisma.list.findMany({
       where: { userId, isDeleted: false },
       select: { id: true, name: true },
@@ -50,6 +49,7 @@ export class SearchService {
         notes: true,
         dueDate: true,
         priority: true,
+        completed: true,
         listId: true,
       },
       take: 50,
@@ -59,5 +59,22 @@ export class SearchService {
       ...t,
       listName: listNameById.get(t.listId) ?? '',
     }));
+  }
+
+  async searchLists(userId: string, query: string) {
+    const q = query.slice(0, 200);
+    if (q.length < 1) return [];
+    return this.prisma.list.findMany({
+      where: {
+        userId,
+        isDeleted: false,
+        OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true, name: true, emoji: true, color: true },
+      take: 20,
+    });
   }
 }

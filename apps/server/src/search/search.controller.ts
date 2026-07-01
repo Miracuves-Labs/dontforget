@@ -30,7 +30,10 @@ export class SearchController {
     const userId = req.user.sub;
     this.logger.log(`Search by user ${userId}: "${query.slice(0, 50)}"`);
 
-    const tasks = await this.searchService.searchTasks(userId, query);
-    return { tasks };
+    const [tasks, lists] = await Promise.all([
+      this.searchService.searchTasks(userId, query),
+      this.searchService.searchLists(userId, query),
+    ]);
+    return { tasks, lists };
   }
 }

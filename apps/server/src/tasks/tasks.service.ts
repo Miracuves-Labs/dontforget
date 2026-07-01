@@ -17,6 +17,7 @@ export interface CreateTaskDto {
   priority?: number;
   duration?: number;
   sortOrder?: number;
+  dueDate?: string;
 }
 
 export interface UpdateTaskDto {
@@ -26,6 +27,7 @@ export interface UpdateTaskDto {
   duration?: number;
   completed?: boolean;
   sortOrder?: number;
+  dueDate?: string | null;
 }
 
 export interface ReorderItem {
@@ -50,8 +52,14 @@ export class TasksService {
         isDeleted: false,
       },
       orderBy: { sortOrder: 'asc' },
+      include: {
+        tags: { include: { tag: true } },
+      },
     });
-    return tasks;
+    return tasks.map((t) => ({
+      ...t,
+      tags: t.tags.map((tt) => tt.tag),
+    }));
   }
 
   async create(userId: string, dto: CreateTaskDto) {
@@ -88,11 +96,12 @@ export class TasksService {
         completed: false,
         isDeleted: false,
         urls: [],
+        dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
       },
     });
 
     this.realtimeGateway?.broadcastToUser(userId, 'task:created', task);
-    return task;
+    return { ...task, tags: [] };
   }
 
   async update(userId: string, id: string, dto: UpdateTaskDto) {
@@ -120,12 +129,16 @@ export class TasksService {
           completedAt: dto.completed ? new Date() : null,
         }),
         ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+        ...(dto.dueDate !== undefined && {
+          dueDate: dto.dueDate === null ? null : new Date(dto.dueDate),
+        }),
         updatedAt: new Date(),
       },
+      include: { tags: { include: { tag: true } } },
     });
 
     this.realtimeGateway?.broadcastToUser(userId, 'task:updated', updated);
-    return updated;
+    return { ...updated, tags: updated.tags.map((tt) => tt.tag) };
   }
 
   async softDelete(userId: string, id: string) {

@@ -1,162 +1,139 @@
-'use client';
+"use client";
+import { useEffect, useState, FormEvent, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { api, ListItem } from "@/lib/api";
 
-import { useEffect, useState, FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { api } from '@/lib/api';
-
-interface List {
-  id: string;
-  name: string;
-  description?: string;
-  color?: string;
-  emoji?: string;
-}
-
-export default function DashboardPage() {
+function DashboardHome() {
   const router = useRouter();
-  const [lists, setLists] = useState<List[]>([]);
+  const params = useSearchParams();
+  const showNew = params.get("new") === "1";
+  const [lists, setLists] = useState<ListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
-  const [newListName, setNewListName] = useState('');
-  const [newListDesc, setNewListDesc] = useState('');
+  const [error, setError] = useState("");
+  const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [showCreate, setShowCreate] = useState(showNew);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      router.replace('/');
-      return;
-    }
+    api.getLists().then((res) => {
+      setLists(res.data ?? []);
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
 
-    api.getLists()
-      .then((result) => {
-        if (result.success && result.data) {
-          setLists(result.data);
-        }
-      })
-      .catch(() => setError('Failed to load lists'))
-      .finally(() => setLoading(false));
-  }, [router]);
+  useEffect(() => { setShowCreate(showNew); }, [showNew]);
 
-  async function handleCreateList(e: FormEvent) {
+  const userName = (() => {
+    try { const u = JSON.parse(localStorage.getItem("user") || "{}"); return u.name || "there"; } catch { return "there"; }
+  })();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newListName.trim()) return;
-
+    if (!newName.trim()) return;
     setCreating(true);
     try {
-      const result = await api.createList({
-        name: newListName.trim(),
-        description: newListDesc.trim() || undefined,
-        color: ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'][Math.floor(Math.random() * 5)],
-      });
+      const res = await api.createList({ name: newName.trim(), emoji: "\u{1f4cb}" });
+      setLists((prev) => [res.data!, ...prev]);
+      setNewName("");
+      setShowCreate(false);
+      router.push("/dashboard/tasks?listId=" + res.data!.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create list");
+    } finally { setCreating(false); }
+  };
 
-      if (result.success && result.data) {
-        setLists([...lists, result.data]);
-        setNewListName('');
-        setNewListDesc('');
-        setShowCreate(false);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create list');
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function handleDeleteList(id: string) {
-    if (!confirm('Are you sure you want to delete this list?')) return;
-
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this list and all its tasks?")) return;
     try {
       await api.deleteList(id);
-      setLists(lists.filter((l) => l.id !== id));
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete list');
+      setLists((prev) => prev.filter((l) => l.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete list");
     }
-  }
+  };
+
+  const favorites = lists.filter((l) => l.isFavorite);
+  const recent = [...lists].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 6);
+  const totalOpen = lists.reduce((s, l) => s + l.openTaskCount, 0);
 
   if (loading) {
     return (
-      <div style={styles.dashboard}>
-        <p>Loading...</p>
+      <div>
+        <div className="skeleton pulse" style={{ height: 32, width: 280, marginBottom: 8, borderRadius: "var(--r-sm)" }} />
+        <div className="skeleton pulse" style={{ height: 16, width: 160, marginBottom: 32 }} />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+          {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="skeleton pulse" style={{ height: 80, borderRadius: "var(--r-md)" }} />)}
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={styles.dashboard}>
-      <header style={styles.header}>
-        <div>
-          <h1 style={styles.heading}>My Lists</h1>
-          <p style={styles.subheading}>Organize your tasks and reminders</p>
-        </div>
-        <button onClick={() => setShowCreate(true)} style={styles.createButton}>
-          + New List
-        </button>
-      </header>
+    <div>
+      <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--ink)", marginBottom: 6 }}>
+        {greeting}, {userName.split(" ")[0]}.
+      </div>
+      <div style={{ fontSize: 15, color: "var(--ink-tertiary)", marginBottom: 32 }}>
+        {totalOpen > 0 ? `You have ${totalOpen} open task${totalOpen === 1 ? "" : "s"} across ${lists.length} list${lists.length === 1 ? "" : "s"}.` : "You're all caught up. Nothing open right now."}
+      </div>
 
       {error && (
-        <div style={styles.errorBanner}>
-          <p>{error}</p>
-          <button onClick={() => setError('')} style={styles.closeError}>×</button>
+        <div style={{ padding: "8px 12px", background: "var(--danger-subtle)", color: "var(--danger)", borderRadius: "var(--r-sm)", fontSize: 14, marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>{error}</span>
+          <button onClick={() => setError("")} style={{ padding: "2px 8px", fontSize: 12, color: "var(--danger)", cursor: "pointer", background: "none", border: "none" }}>Dismiss</button>
         </div>
       )}
 
       {showCreate && (
-        <form onSubmit={handleCreateList} style={styles.createForm}>
-          <h3 style={styles.formTitle}>Create New List</h3>
-          <input
-            type="text"
-            placeholder="List name..."
-            value={newListName}
-            onChange={(e) => setNewListName(e.target.value)}
-            style={styles.input}
-          />
-          <input
-            type="text"
-            placeholder="Description (optional)"
-            value={newListDesc}
-            onChange={(e) => setNewListDesc(e.target.value)}
-            style={styles.input}
-          />
-          <div style={styles.formActions}>
-            <button type="button" onClick={() => setShowCreate(false)} style={styles.cancelButton}>
-              Cancel
-            </button>
-            <button type="submit" disabled={creating || !newListName.trim()} style={styles.submitButton}>
-              {creating ? 'Creating...' : 'Create List'}
-            </button>
-          </div>
+        <form onSubmit={handleCreate} style={{ marginBottom: 24, display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", background: "var(--ui-sidebar)", border: "1px solid var(--ui-border)", borderRadius: "var(--r-md)" }}>
+          <span style={{ fontSize: 18 }}>{("\u{1f4cb}")}</span>
+          <input autoFocus className="notion-inline" style={{ flex: 1, padding: "4px 0", fontSize: 15 }} placeholder="Name your new list..." value={newName} onChange={(e) => setNewName(e.target.value)} />
+          <button type="button" className="btn btn-ghost" onClick={() => { setShowCreate(false); setNewName(""); }}>Cancel</button>
+          <button type="submit" disabled={creating || !newName.trim()} className="btn btn-primary" style={{ padding: "5px 12px", fontSize: 13 }}>{creating ? "..." : "Create"}</button>
         </form>
       )}
 
+      {favorites.length > 0 && (
+        <>
+          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-tertiary)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 10 }}>Favorites</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 32 }}>
+            {favorites.map((list) => (
+              <div key={list.id} className="home-card" onClick={() => router.push("/dashboard/tasks?listId=" + list.id)}>
+                <div className="home-card-head">
+                  <span className="home-card-emoji">{list.emoji || "\u{1f4cb}"}</span>
+                  <span className="home-card-name">{list.name}</span>
+                  {list.openTaskCount > 0 && <span className="home-count-pill">{list.openTaskCount}</span>}
+                </div>
+                <div className="home-card-meta">{list.openTaskCount} of {list.taskCount} open</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-tertiary)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 10 }}>All lists</div>
       {lists.length === 0 ? (
-        <div style={styles.emptyState}>
-          <p style={styles.emptyText}>No lists yet. Create your first list to get started!</p>
+        <div className="notion-empty">
+          <div style={{ fontSize: 40, marginBottom: 8, opacity: 0.5 }}>{"\u{1f4cb}"}</div>
+          <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: "var(--ink)" }}>No lists yet</h3>
+          <p style={{ marginBottom: 16 }}>Create your first list to start organizing your tasks.</p>
+          <button onClick={() => setShowCreate(true)} className="btn btn-primary" style={{ fontSize: 14 }}>Create a list</button>
         </div>
       ) : (
-        <div style={styles.grid}>
-          {lists.map((list) => (
-            <Link href={`/dashboard/tasks?listId=${list.id}`} key={list.id} style={styles.listCard}>
-              <div style={{ ...styles.listHeader, borderColor: list.color || '#6366f1' }}>
-                <span style={styles.emoji}>{list.emoji || '📋'}</span>
-                <h3 style={styles.listName}>{list.name}</h3>
-              </div>
-              {list.description && <p style={styles.listDesc}>{list.description}</p>}
-              <div style={styles.listFooter}>
-                <span style={styles.taskCount}>View tasks →</span>
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleDeleteList(list.id);
-                  }}
-                  style={styles.deleteButton}
-                >
-                  Delete
-                </button>
-              </div>
-            </Link>
+        <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          {recent.map((list) => (
+            <div key={list.id} onClick={() => router.push("/dashboard/tasks?listId=" + list.id)}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 6px", borderRadius: "var(--r-sm)", cursor: "pointer", transition: "background 0.1s", position: "relative" }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-hover)"; const del = (e.currentTarget as HTMLElement).querySelector(".del-btn") as HTMLElement; if (del) del.style.opacity = "1"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; const del = (e.currentTarget as HTMLElement).querySelector(".del-btn") as HTMLElement; if (del) del.style.opacity = "0"; }}>
+              <span style={{ fontSize: 18, width: 24, textAlign: "center", lineHeight: 1.2 }}>{list.emoji || "\u{1f4cb}"}</span>
+              <span style={{ flex: 1, fontSize: 15, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{list.name}</span>
+              {list.openTaskCount > 0 && <span className="chip">{list.openTaskCount} open</span>}
+              {list.isFavorite && <span style={{ fontSize: 12, color: "#d97706" }}>{"\u2605"}</span>}
+              <button className="del-btn" onClick={(e) => { e.stopPropagation(); handleDelete(list.id); }} style={{ padding: "2px 6px", fontSize: 14, color: "var(--ink-quiet)", cursor: "pointer", background: "none", border: "none", opacity: 0, transition: "opacity 0.12s" }}>{"\u00d7"}</button>
+            </div>
           ))}
         </div>
       )}
@@ -164,171 +141,10 @@ export default function DashboardPage() {
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  dashboard: {
-    maxWidth: '1200px',
-    margin: '0 auto',
-    padding: '32px 16px',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: '32px',
-  },
-  heading: {
-    margin: '0 0 8px',
-    fontSize: '32px',
-    fontWeight: 'bold',
-    color: '#1a1a2e',
-  },
-  subheading: {
-    margin: 0,
-    fontSize: '14px',
-    color: '#666',
-  },
-  createButton: {
-    padding: '12px 24px',
-    background: '#6366f1',
-    color: 'white',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '16px',
-    fontWeight: '600',
-    cursor: 'pointer',
-  },
-  errorBanner: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 16px',
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: '8px',
-    marginBottom: '24px',
-  },
-  closeError: {
-    background: 'none',
-    border: 'none',
-    fontSize: '20px',
-    cursor: 'pointer',
-    color: '#ef4444',
-  },
-  createForm: {
-    background: 'white',
-    padding: '24px',
-    borderRadius: '12px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-    marginBottom: '24px',
-  },
-  formTitle: {
-    margin: '0 0 16px',
-    fontSize: '18px',
-    fontWeight: '600',
-    color: '#1a1a2e',
-  },
-  input: {
-    width: '100%',
-    padding: '12px 16px',
-    border: '1px solid #d1d5db',
-    borderRadius: '8px',
-    fontSize: '16px',
-    marginBottom: '12px',
-    outline: 'none',
-    boxSizing: 'border-box',
-  },
-  formActions: {
-    display: 'flex',
-    gap: '12px',
-    justifyContent: 'flex-end',
-  },
-  cancelButton: {
-    padding: '12px 24px',
-    background: '#f3f4f6',
-    color: '#374151',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '14px',
-    fontWeight: '500',
-    cursor: 'pointer',
-  },
-  submitButton: {
-    padding: '12px 24px',
-    background: '#6366f1',
-    color: 'white',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '14px',
-    fontWeight: '600',
-    cursor: 'pointer',
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '64px 16px',
-  },
-  emptyText: {
-    fontSize: '16px',
-    color: '#666',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-    gap: '20px',
-  },
-  listCard: {
-    background: 'white',
-    borderRadius: '12px',
-    padding: '20px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-    textDecoration: 'none',
-    color: 'inherit',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  listHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    paddingBottom: '12px',
-    borderBottom: '2px solid',
-  },
-  emoji: {
-    fontSize: '24px',
-  },
-  listName: {
-    margin: 0,
-    fontSize: '18px',
-    fontWeight: '600',
-    color: '#1a1a2e',
-  },
-  listDesc: {
-    margin: 0,
-    fontSize: '14px',
-    color: '#666',
-    lineHeight: '1.5',
-  },
-  listFooter: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: '12px',
-    borderTop: '1px solid #f3f4f6',
-    marginTop: 'auto',
-  },
-  taskCount: {
-    fontSize: '14px',
-    color: '#6366f1',
-    fontWeight: '500',
-  },
-  deleteButton: {
-    padding: '6px 12px',
-    background: '#fee2e2',
-    color: '#ef4444',
-    border: 'none',
-    borderRadius: '6px',
-    fontSize: '12px',
-    fontWeight: '500',
-    cursor: 'pointer',
-  },
-};
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="skeleton pulse" style={{ height: 40, width: 280, borderRadius: "var(--r-sm)" }} />}>
+      <DashboardHome />
+    </Suspense>
+  );
+}

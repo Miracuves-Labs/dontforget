@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Get,
   Body,
   Request,
   UseGuards,
@@ -58,6 +59,44 @@ export class AuthController {
       throw new HttpException(
         {
           message: 'Device registration failed',
+          statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Post('demo')
+  async demoSession() {
+    try {
+      this.logger.log('Creating demo session');
+
+      const result = await this.authService.createDemoSession();
+
+      if (!result.success) {
+        throw new HttpException(
+          {
+            message: result.error,
+            statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+
+      return {
+        success: true,
+        data: result.data,
+      };
+    } catch (error) {
+      this.logger.error('Failed to create demo session', error);
+
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        {
+          message: 'Demo auth failed',
           statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
         },
         HttpStatus.INTERNAL_SERVER_ERROR,

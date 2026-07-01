@@ -57,8 +57,14 @@ coverage/
 *.log
 
 # Environment variables
+.env
 .env.*
+!.env.example
+!.env.*.example
 .DS_Store
+
+# Local tooling
+.impeccable/
 *.db-shm
 
 # Logs
