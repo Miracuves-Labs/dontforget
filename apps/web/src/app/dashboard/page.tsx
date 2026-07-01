@@ -2,11 +2,13 @@
 import { useEffect, useState, FormEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ListItem } from "@/lib/api";
+import SmartView from "./tasks/smart-view";
 
 function DashboardHome() {
   const router = useRouter();
   const params = useSearchParams();
   const showNew = params.get("new") === "1";
+  const view = params.get("view");
   const [lists, setLists] = useState<ListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +59,14 @@ function DashboardHome() {
   const favorites = lists.filter((l) => l.isFavorite);
   const recent = [...lists].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 6);
   const totalOpen = lists.reduce((s, l) => s + l.openTaskCount, 0);
+
+  if (view) {
+    return (
+      <Suspense fallback={<div className="skeleton pulse" style={{ height: 40, width: 220, borderRadius: "var(--r-sm)" }} />}>
+        <SmartView />
+      </Suspense>
+    );
+  }
 
   if (loading) {
     return (

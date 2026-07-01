@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { AddSharedListMemberDto, CreateSharedListDto, UpdateSharedListDto } from '../shared-list.dto';
 import { SharedListService } from '../shared-list.service';
@@ -44,6 +44,18 @@ export class SharedListController {
   ) {
     const userId = req.user.sub;
     return this.sharedListService.addMember(userId, listId, dto);
+  }
+
+  @Delete(':listId/members/:memberUserId')
+  @HttpCode(HttpStatus.OK)
+  async removeMember(
+    @Req() req: RequestWithUser,
+    @Param('listId') listId: string,
+    @Param('memberUserId') memberUserId: string,
+  ) {
+    const userId = req.user.sub;
+    const data = await this.sharedListService.removeMember(userId, listId, memberUserId);
+    return { success: true, data };
   }
 
   @Get('deep-link/reminder/:reminderId')

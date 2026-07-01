@@ -2,6 +2,7 @@
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { api, ListItem } from "@/lib/api";
+import { useRealtime, RealtimeEvent } from "@/lib/useRealtime";
 import CommandPalette from "./CommandPalette";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -12,6 +13,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const currentListId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("listId") : null;
+  const currentView = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("view") : null;
 
   const fetchLists = useCallback(() => {
     api.getLists().then((res) => {
@@ -19,6 +21,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setAuthLoading(false);
     }).catch(() => setAuthLoading(false));
   }, []);
+
+  useRealtime(useCallback((event: RealtimeEvent, payload: any) => {
+    if (event === "list:created" && payload) {
+      setLists((prev) => prev.some((l) => l.id === payload.id) ? prev : [...prev, payload]);
+    } else if (event === "list:updated" && payload?.id) {
+      setLists((prev) => prev.map((l) => l.id === payload.id ? { ...l, ...payload } : l));
+    } else if (event === "list:deleted" && payload?.id) {
+      setLists((prev) => prev.filter((l) => l.id !== payload.id));
+    } else if (event.startsWith("task:") ) {
+      fetchLists();
+    }
+  }, [fetchLists]));
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -55,7 +69,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const otherLists = lists.filter((l) => !l.isFavorite);
 
   const navItem = (key: string, emoji: string, label: string, href: string, badge?: number) => {
-    const isActive = (!currentListId && (pathname === "/dashboard" || pathname === "/dashboard/") && key === "home") || (currentListId === key);
+    const isActive = (key === "home" && !currentListId && !currentView && (pathname === "/dashboard" || pathname === "/dashboard/"))
+      || (key !== "home" && currentView === key)
+      || (currentListId === key);
     return (
       <button key={key} className={"sidebar-item" + (isActive ? " active" : "")} onClick={() => router.push(href)}>
         <span className="sidebar-emoji">{emoji}</span>

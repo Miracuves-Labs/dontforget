@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { AttachmentService } from './attachment.service';
 import { AttachmentUploadService } from './attachment-upload.service';
@@ -21,13 +21,15 @@ export class AttachmentController {
   ) {}
 
   @Post('upload-target')
-  async getUploadTarget(@Body() body: { listId: string; fileName: string }) {
-    return this.attachmentUploadService.createUploadTarget(body.listId, body.fileName);
+  async getUploadTarget(@Request() req: any, @Body() body: { listId: string; fileName: string }) {
+    const userId: string = req.user.sub;
+    return this.attachmentUploadService.createUploadTarget(userId, body.listId, body.fileName);
   }
 
   @Post()
-  async create(@Body() body: CreateAttachmentBody) {
-    return this.attachmentService.create({
+  async create(@Request() req: any, @Body() body: CreateAttachmentBody) {
+    const userId: string = req.user.sub;
+    return this.attachmentService.create(userId, {
       id: body.id,
       listId: body.listId,
       fileName: body.fileName,
@@ -35,5 +37,13 @@ export class AttachmentController {
       sizeBytes: body.sizeBytes,
       storageKey: body.storageKey,
     });
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  async delete(@Request() req: any, @Param('id') id: string) {
+    const userId: string = req.user.sub;
+    await this.attachmentService.delete(userId, id);
+    return { success: true, data: { id } };
   }
 }

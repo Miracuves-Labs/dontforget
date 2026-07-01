@@ -22,7 +22,12 @@ interface IoServer {
 }
 
 @Injectable()
-@WebSocketGateway({ cors: { origin: '*' } })
+@WebSocketGateway({
+  cors: {
+    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001').split(','),
+    credentials: true,
+  },
+})
 export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   private server!: IoServer;
@@ -31,7 +36,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   constructor(private readonly jwtService: JwtService) {}
 
-  handleConnection(socket: IoSocket): void {
+  async handleConnection(socket: IoSocket): Promise<void> {
     try {
       const token = socket.handshake.auth?.['token'] as string | undefined;
       if (!token) {
@@ -39,7 +44,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         return;
       }
 
-      const payload = this.jwtService.verify<{ sub: string }>(token);
+      const payload = await this.jwtService.verifyAsync<{ sub: string }>(token);
       socket.data['userId'] = payload.sub;
       socket.join(`user:${payload.sub}`);
       this.logger.log(`Client connected: ${socket.id} (user: ${payload.sub})`);

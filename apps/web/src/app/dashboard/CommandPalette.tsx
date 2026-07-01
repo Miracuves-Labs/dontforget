@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { api, ListItem, SearchResult } from "@/lib/api";
+import { api, ListItem, SearchResult, SemanticResult } from "@/lib/api";
 
 interface Props {
   open: boolean;
@@ -32,6 +32,7 @@ export default function CommandPalette({ open, onClose, lists }: Props) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [results, setResults] = useState<SearchResult | null>(null);
+  const [semantic, setSemantic] = useState<SemanticResult[]>([]);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -58,10 +59,17 @@ export default function CommandPalette({ open, onClose, lists }: Props) {
   });
 
   useEffect(() => {
-    if (!query.trim()) { setResults(null); return; }
+    if (!query.trim()) { setResults(null); setSemantic([]); return; }
     setLoading(true);
     const t = setTimeout(() => {
-      api.search(query.trim()).then((r) => { setResults(r); setLoading(false); }).catch(() => setLoading(false));
+      Promise.all([
+        api.search(query.trim()).catch(() => null),
+        api.aiSearch(query.trim()).then((r) => r.results).catch(() => []),
+      ]).then(([r, s]) => {
+        setResults(r);
+        setSemantic(s ?? []);
+        setLoading(false);
+      });
     }, 150);
     return () => clearTimeout(t);
   }, [query]);
@@ -81,6 +89,10 @@ export default function CommandPalette({ open, onClose, lists }: Props) {
     type: "task", id: t.id, label: t.content, icon: t.completed ? "\u2705" : "\u2610",
     meta: t.listName, run: () => { onClose(); router.push("/dashboard/tasks?listId=" + t.listId); },
   }));
+  const semanticTasks: ResultItem[] = semantic.slice(0, 5).map((t) => ({
+    type: "task", id: "ai-" + t.taskId, label: t.content, icon: "\u{1f9e0}",
+    meta: t.listName, run: () => { onClose(); router.push("/dashboard/tasks?listId=" + t.listId); },
+  }));
 
   const quickLists: ResultItem[] = lists.slice(0, 5).map((l) => ({
     type: "list", id: l.id, label: l.name, icon: l.emoji || "\u{1f4cb}",
@@ -91,7 +103,7 @@ export default function CommandPalette({ open, onClose, lists }: Props) {
   const hasQuery = query.trim().length > 0;
   let items: Item[] = [];
   if (hasQuery) {
-    items = [...searchLists, ...searchTasks];
+    items = [...searchLists, ...searchTasks, ...semanticTasks];
   } else {
     items = [...actions, ...quickLists];
   }
@@ -118,6 +130,17 @@ export default function CommandPalette({ open, onClose, lists }: Props) {
                 const idx = searchLists.length + i;
                 return (
                   <div key={"t" + it.id} className={"cmdk-item" + (idx === safeActive ? " active" : "")} onMouseEnter={() => setActive(idx)} onClick={it.run}>
+                    <span className="cmdk-icon">{it.icon}</span>
+                    <span className="cmdk-text">{it.label}</span>
+                    {it.meta && <span className="cmdk-meta">in {it.meta}</span>}
+                  </div>
+                );
+              })}
+              {semanticTasks.length > 0 && <div className="cmdk-section">{"\u{1f9e0} Matches by meaning (AI)"}</div>}
+              {semanticTasks.map((it, i) => {
+                const idx = searchLists.length + searchTasks.length + i;
+                return (
+                  <div key={"s" + it.id} className={"cmdk-item" + (idx === safeActive ? " active" : "")} onMouseEnter={() => setActive(idx)} onClick={it.run}>
                     <span className="cmdk-icon">{it.icon}</span>
                     <span className="cmdk-text">{it.label}</span>
                     {it.meta && <span className="cmdk-meta">in {it.meta}</span>}

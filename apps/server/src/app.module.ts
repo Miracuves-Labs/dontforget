@@ -14,6 +14,7 @@ import { TagsModule } from './tags/tags.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ListsModule } from './lists/lists.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { RealtimeModule } from './realtime/realtime.module';
     NotificationsModule,
     ListsModule,
     RealtimeModule,
+    AiModule,
   ],
   providers: [
     {

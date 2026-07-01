@@ -131,6 +131,119 @@ export const api = {
   getTags: () =>
     apiFetch<ApiResult<Tag[]>>('/tags'),
 
+  createTag: (name: string, color?: string) =>
+    apiFetch<ApiResult<Tag>>('/tags', { method: 'POST', body: JSON.stringify({ name, color }) }),
+
+  deleteTag: (id: string) =>
+    apiFetch<void>(`/tags/${id}`, { method: 'DELETE' }),
+
+  assignTag: (taskId: string, tagId: string) =>
+    apiFetch<void>(`/tasks/${taskId}/tags/${tagId}`, { method: 'POST' }),
+
+  removeTag: (taskId: string, tagId: string) =>
+    apiFetch<void>(`/tasks/${taskId}/tags/${tagId}`, { method: 'DELETE' }),
+
   search: (q: string) =>
     apiFetch<SearchResult>(`/search?q=${encodeURIComponent(q)}`),
+
+  aiStatus: () =>
+    apiFetch<{ enabled: boolean; model: string | null }>('/ai/status'),
+
+  aiParse: (text: string) =>
+    apiFetch<{ parsed: ParsedTask; usedAi: boolean }>('/ai/parse', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }),
+
+  aiSuggest: (task: string) =>
+    apiFetch<{ suggestion: TaskSuggestion; usedAi: boolean }>('/ai/suggest', {
+      method: 'POST',
+      body: JSON.stringify({ task }),
+    }),
+
+  aiSearch: (q: string) =>
+    apiFetch<{ results: SemanticResult[] }>(`/ai/search?q=${encodeURIComponent(q)}`),
+
+  getAttachments: (listId: string) =>
+    apiFetch<Attachment[]>(`/lists/attachments/list/${listId}`),
+
+  createUploadTarget: (listId: string, fileName: string) =>
+    apiFetch<{ uploadUrl: string; publicUrl: string; storageKey: string }>('/lists/attachments/upload-target', {
+      method: 'POST', body: JSON.stringify({ listId, fileName }),
+    }),
+
+  createAttachment: (data: { id: string; listId: string; fileName: string; contentType: string; sizeBytes: number; storageKey: string }) =>
+    apiFetch<Attachment>('/lists/attachments', { method: 'POST', body: JSON.stringify(data) }),
+
+  deleteAttachment: (id: string) =>
+    apiFetch<{ success: boolean; data: { id: string } }>(`/lists/attachments/${id}`, { method: 'DELETE' }),
+
+  getSharedLists: () =>
+    apiFetch<SharedList[]>('/lists/shared-list'),
+
+  createSharedList: (data: { name: string; description?: string; memberUserIds?: string[] }) =>
+    apiFetch<SharedList>('/lists/shared-list', { method: 'POST', body: JSON.stringify(data) }),
+
+  addSharedListMember: (listId: string, userId: string, role?: 'editor' | 'viewer') =>
+    apiFetch<SharedList>(`/lists/shared-list/${listId}/members`, { method: 'POST', body: JSON.stringify({ userId, role }) }),
+
+  removeSharedListMember: (listId: string, memberUserId: string) =>
+    apiFetch<{ success: boolean }>(`/lists/shared-list/${listId}/members/${memberUserId}`, { method: 'DELETE' }),
+
+  createSession: (provider: 'google' | 'apple', token: string, email?: string, name?: string) =>
+    apiFetch<ApiResult<SessionData>>('/auth/session', { method: 'POST', body: JSON.stringify({ provider, token, email, name }) }),
 };
+
+export interface Attachment {
+  id: string;
+  listId: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  storageKey: string;
+  createdAt: string;
+}
+
+export interface SharedListMember {
+  userId: string;
+  role: 'owner' | 'editor' | 'viewer';
+  addedAt: string;
+}
+
+export interface SharedList {
+  id: string;
+  ownerUserId: string;
+  name: string;
+  description: string | null;
+  archived: boolean;
+  members: SharedListMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ParsedTask {
+  title: string;
+  notes: string | null;
+  dueDate: string | null;
+  priority: number;
+  listName: string | null;
+  tags: string[];
+  confidence: number;
+  rationale: string;
+}
+
+export interface TaskSuggestion {
+  dueDate: string | null;
+  priority: number;
+  listName: string | null;
+  tags: string[];
+  reasoning: string;
+}
+
+export interface SemanticResult {
+  taskId: string;
+  content: string;
+  listId: string;
+  listName: string;
+  score: number;
+}

@@ -20,8 +20,8 @@ export default function Landing() {
             <span style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>Don{"\u2019"}t Forget</span>
           </div>
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <button onClick={() => r.push("/dashboard")} className="btn btn-ghost" style={{ fontSize: 14 }}>Sign in</button>
-            <button onClick={() => r.push("/dashboard")} className="btn btn-primary" style={{ fontSize: 14, padding: "6px 12px" }}>Get started</button>
+            <button onClick={() => r.push("/login")} className="btn btn-ghost" style={{ fontSize: 14 }}>Sign in</button>
+            <button onClick={() => r.push("/login")} className="btn btn-primary" style={{ fontSize: 14, padding: "6px 12px" }}>Get started</button>
           </div>
         </div>
       </nav>
@@ -110,7 +110,8 @@ export default function Landing() {
             <p style={{ fontSize: 16, color: "var(--ink-tertiary)", textAlign: "center", marginBottom: 56, maxWidth: 440, margin: "0 auto 56px" }}>A complete task management system that works the way you do.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 32 }}>
               {[
-                { icon: "\u26a1", title: "Natural Capture", desc: "Type naturally. \"Meeting tomorrow at 3pm\" becomes a scheduled task instantly." },
+                { icon: "\u26a1", title: "Natural Capture", desc: "Type naturally. \"Call Sarah about the report tomorrow at 2pm\" becomes a scheduled, prioritized task instantly \u2014 powered by on-device AI." },
+                { icon: "\u{1f9e0}", title: "AI Smart Capture", desc: "An LLM extracts the title, due date, priority, and tags from free text. Search by meaning, not just keywords." },
                 { icon: "\u{1f514}", title: "Smart Reminders", desc: "Time-based, location-based, and recurring reminders that adapt to your patterns." },
                 { icon: "\u{1f4c5}", title: "Calendar View", desc: "See your week at a glance. Drag tasks to reschedule. Never miss a deadline." },
                 { icon: "\u{1f50d}", title: "Instant Search", desc: "Find any task, list, or tag in milliseconds. Full-text search across everything." },

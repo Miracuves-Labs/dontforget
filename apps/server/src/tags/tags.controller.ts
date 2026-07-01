@@ -10,11 +10,16 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { IsString, IsOptional } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TagsService } from './tags.service';
 
 class CreateTagDto {
+  @IsString()
   name!: string;
+
+  @IsString()
+  @IsOptional()
   color?: string;
 }
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddSharedListMemberDto, CreateSharedListDto, UpdateSharedListDto } from './shared-list.dto';
 
@@ -69,7 +69,7 @@ export class SharedListService {
     });
 
     if (!existing) {
-      return null;
+      throw new ForbiddenException('Only the owner can update this shared list');
     }
 
     const updated = await this.prisma.list.update({
@@ -95,7 +95,7 @@ export class SharedListService {
     });
 
     if (!canEdit) {
-      return null;
+      throw new ForbiddenException('You do not have permission to manage members');
     }
 
     const existing = await this.prisma.sharedListMember.findUnique({
@@ -118,10 +118,42 @@ export class SharedListService {
     });
 
     if (!list) {
-      return null;
+      throw new NotFoundException('List not found');
     }
 
     return this.toEnvelope(list);
+  }
+
+  async removeMember(userId: string, listId: string, memberUserId: string): Promise<SharedListEnvelope> {
+    const list = await this.prisma.list.findFirst({
+      where: {
+        id: listId,
+        isDeleted: false,
+        members: { some: { userId, role: { in: ['owner', 'editor'] } } },
+      },
+      include: { members: true },
+    });
+    if (!list) {
+      throw new ForbiddenException('You do not have permission to manage members');
+    }
+    const target = list.members.find((m) => m.userId === memberUserId);
+    if (!target) {
+      throw new NotFoundException('Member not found');
+    }
+    if (target.role === 'owner') {
+      throw new ForbiddenException('Cannot remove the owner of a shared list');
+    }
+    if (memberUserId !== userId && target.role === 'editor' && list.members.some((m) => m.userId === userId && m.role === 'editor')) {
+      throw new ForbiddenException('Editors can only remove themselves');
+    }
+    await this.prisma.sharedListMember.deleteMany({
+      where: { listId, userId: memberUserId },
+    });
+    const updated = await this.prisma.list.findUnique({
+      where: { id: listId },
+      include: { members: true },
+    });
+    return this.toEnvelope(updated!);
   }
 
   buildReminderDeepLink(reminderId: string): string {
